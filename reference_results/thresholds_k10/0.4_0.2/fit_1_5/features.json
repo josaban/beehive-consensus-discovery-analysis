@@ -1,0 +1,12 @@
+[
+  "mfcc_1_p10_RSI_deseas_lag_24h",
+  "delta2_4_max_RSI_deseas_lag_24h",
+  "delta2_3_range_RSI_deseas_lag_24h",
+  "delta2_10_cv_MACD_Hist",
+  "logmel_17_p10_RSI_deseas_lag_24h",
+  "delta_3_kurtosis_RSI_deseas_lag_24h",
+  "delta2_10_cv_MACD_Hist_deseas_rolling_min_24h",
+  "mfcc_5_slope_RSI_deseas_lag_24h",
+  "delta2_3_kurtosis_RSI_deseas_lag_24h",
+  "delta_8_mean_RSI_deseas_lag_24h"
+]

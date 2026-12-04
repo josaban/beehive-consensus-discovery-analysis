@@ -1,0 +1,15 @@
+[
+  "rms_0_max_MACD_Signal_deseas_rel_change_24h",
+  "spec_contrast_6_p10_MACD_deseas_rel_change_24h",
+  "pcen_38_kurtosis_MACD_Signal_deseas_rel_change_24h",
+  "spec_contrast_6_cv_MACD_Hist_deseas_lag_12h",
+  "spec_contrast_4_max_MACD_Signal_deseas_rel_change_24h",
+  "rms_0_p90_MACD_Signal_deseas_rel_change_24h",
+  "pcen_30_slope_MACD_Signal_deseas_rel_change_24h",
+  "spec_contrast_6_kurtosis_MACD_deseas_lag_6h",
+  "pcen_25_slope_MACD_Signal_deseas_rel_change_24h",
+  "pcen_36_slope_MACD_Signal_deseas_rel_change_24h",
+  "logmel_34_p10_MACD_Signal_deseas_lag_12h",
+  "flux_0_iqr_MACD_Hist_deseas_rolling_max_24h",
+  "spec_contrast_6_skewness_MACD_Signal_deseas_rel_change_24h"
+]

@@ -1,0 +1,15 @@
+[
+  "logmel_8_skewness_MACD_Signal_deseas_rel_change_24h",
+  "logmel_23_kurtosis_MACD_Signal_deseas_rel_change_24h",
+  "pcen_26_entropy_MACD_Signal_deseas_rel_change_24h",
+  "delta_11_p90_RSI_deseas_rolling_min_24h",
+  "logmel_26_skewness_MACD_Signal_deseas_rel_change_24h",
+  "logmel_2_skewness_MACD_Signal_deseas_rel_change_24h",
+  "delta_6_mean_RSI_deseas_rolling_min_24h",
+  "logmel_24_p25_RSI_deseas_rolling_min_12h",
+  "logmel_20_entropy_RSI_deseas_rolling_max_24h",
+  "logmel_29_skewness_MACD_Signal_deseas_rel_change_24h",
+  "pcen_21_entropy_MACD_Hist_deseas_rolling_min_24h",
+  "delta_11_slope_RV_deseas_rolling_max_24h",
+  "logmel_0_iqr_RSI_deseas_rolling_max_24h"
+]

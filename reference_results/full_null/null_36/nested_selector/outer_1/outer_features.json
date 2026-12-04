@@ -1,0 +1,15 @@
+[
+  "pcen_8_min_MACD_Hist_deseas_rolling_median_24h",
+  "spec_contrast_1_p90_MACD_Hist_deseas_rolling_mean_24h",
+  "delta_2_cv_RSI_deseas_rolling_min_12h",
+  "delta_2_cv_RSI_deseas_rolling_min_6h",
+  "logmel_32_median_RSI_deseas_rolling_max_24h",
+  "logmel_39_p25_RSI_deseas_rolling_mean_24h",
+  "pcen_8_mean_MACD_deseas_rolling_mean_12h",
+  "logmel_39_p25_RSI_deseas_rolling_mean_12h",
+  "delta2_8_autocorr_lag1_MACD_Hist_deseas_rolling_min_24h",
+  "spec_contrast_6_max_MACD_Hist_deseas_rolling_min_12h",
+  "logmel_9_max_RV_deseas_rolling_max_24h",
+  "spec_contrast_6_max_MACD_Hist_deseas_rolling_min_6h",
+  "spec_contrast_6_max_MACD_Hist_deseas_lag_6h"
+]

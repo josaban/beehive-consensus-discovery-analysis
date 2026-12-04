@@ -1,0 +1,27 @@
+{
+  "features": [
+    "logmel_7_min_deseas_rolling_range_24h",
+    "logmel_10_skewness_deseas_rolling_std_24h",
+    "spec_flatness_0_std_deseas_rolling_std_24h",
+    "logmel_3_kurtosis_deseas_rolling_range_24h",
+    "delta_2_slope_deseas_rolling_std_24h",
+    "logmel_7_min_deseas_rolling_std_24h",
+    "spec_rolloff_95_0_autocorr_lag1_deseas_rolling_std_24h",
+    "logmel_10_skewness_deseas_rolling_range_24h",
+    "logmel_23_kurtosis_deseas_rolling_range_24h",
+    "logmel_14_kurtosis_deseas_rolling_range_24h",
+    "logmel_4_min_deseas_rolling_min_24h",
+    "delta2_5_p10_deseas_rolling_range_24h",
+    "logmel_0_min_deseas_rolling_min_24h"
+  ],
+  "fit_hives": [
+    3,
+    4,
+    5
+  ],
+  "strict_pool_size": 45,
+  "n_selected": 13,
+  "seconds": 64.83766390010715,
+  "status": "ok",
+  "pilot": false
+}

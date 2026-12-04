@@ -1,0 +1,2 @@
+feature,support,delta_min,delta_max,effect_worst,effect_mean,hive_worst,hive_mean,margin
+spec_centroid_0_iqr_MACD_Hist_deseas_rolling_mean_24h,4,0.5133536173089925,0.8101542177629135,0.5133536173089925,0.5538736930057744,0.1237972231191475,0.0570084146414676,0.3159533267815165

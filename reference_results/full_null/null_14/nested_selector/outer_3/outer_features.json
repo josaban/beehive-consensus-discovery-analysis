@@ -1,0 +1,15 @@
+[
+  "pcen_8_slope_MACD_Signal_deseas_rolling_median_24h",
+  "pcen_8_slope_MACD_Signal_deseas_rolling_max_6h",
+  "pcen_7_p25_MACD_Signal_deseas_rolling_mean_12h",
+  "pcen_14_slope_MACD_Signal_deseas_rolling_min_12h",
+  "logmel_16_p25_MACD_Hist_deseas_rolling_min_24h",
+  "pcen_13_slope_MACD_Signal_deseas_rolling_max_12h",
+  "pcen_30_p75_MACD_Signal_deseas_rolling_min_12h",
+  "pcen_28_slope_MACD_Signal_deseas_rolling_median_12h",
+  "pcen_24_slope_MACD_Signal_deseas_rolling_max_12h",
+  "mfcc_2_p75_MACD_Signal",
+  "pcen_7_p25_MACD_deseas_rolling_max_12h",
+  "pcen_15_p75_MACD_Signal_deseas_rolling_min_12h",
+  "pcen_25_p10_MACD_Signal_deseas_rolling_mean_24h"
+]

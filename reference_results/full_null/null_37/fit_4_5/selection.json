@@ -1,0 +1,26 @@
+{
+  "features": [
+    "pcen_7_slope_MACD_Signal_deseas_rolling_max_24h",
+    "pcen_7_slope_MACD_deseas_rolling_mean_24h",
+    "logmel_9_min_MACD_Hist_deseas_rolling_min_24h",
+    "logmel_8_skewness_MACD_Hist_deseas_rolling_min_24h",
+    "pcen_7_slope_MACD_deseas_rolling_max_12h",
+    "pcen_8_slope_MACD_Signal_deseas",
+    "pcen_7_mean_MACD_deseas_rolling_min_24h",
+    "logmel_8_skewness_MACD_Hist_deseas_rolling_min_12h",
+    "pcen_7_slope_MACD_deseas_rolling_median_6h",
+    "logmel_3_skewness_MACD_Hist_deseas_rolling_min_24h",
+    "mfcc_3_min_MACD_Signal_deseas_rolling_min_24h",
+    "spec_flatness_0_cv_MACD_deseas_rel_change_24h",
+    "pcen_7_mean_MACD_deseas_rolling_min_6h"
+  ],
+  "fit_hives": [
+    4,
+    5
+  ],
+  "strict_pool_size": 3888,
+  "n_selected": 13,
+  "seconds": 388.07097829994746,
+  "status": "ok",
+  "pilot": false
+}

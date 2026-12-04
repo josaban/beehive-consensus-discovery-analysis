@@ -1,0 +1,9 @@
+[
+  "spec_contrast_6_kurtosis_MACD_deseas_rel_change_24h",
+  "pcen_12_entropy_MACD_Signal_deseas_rel_change_24h",
+  "spec_contrast_6_skewness_MACD_deseas_rel_change_24h",
+  "pcen_16_slope_MACD_Signal_deseas_rel_change_24h",
+  "spec_bandwidth_0_entropy_MACD_Signal_deseas_rel_change_24h",
+  "spec_centroid_0_skewness_MACD_Hist_deseas_rolling_mean_24h",
+  "spec_rolloff_0_kurtosis_MACD_deseas_rel_change_24h"
+]

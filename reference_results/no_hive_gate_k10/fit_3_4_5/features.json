@@ -1,0 +1,12 @@
+[
+  "spec_contrast_3_p10_MACD",
+  "spec_contrast_3_p75_MACD_Hist_deseas_rolling_mean_24h",
+  "spec_contrast_3_p10_MACD_deseas_rolling_mean_6h",
+  "delta2_9_monotonicity_MACD_Signal_deseas_lag_24h",
+  "spec_contrast_3_p90_MACD_deseas",
+  "logmel_17_monotonicity_MACD_Signal_deseas_lag_24h",
+  "logmel_6_kurtosis_deseas_rolling_range_24h",
+  "logmel_8_slope_MACD_Signal_deseas_lag_24h",
+  "spec_contrast_3_mean_MACD_Hist_deseas_rolling_min_24h",
+  "mfcc_9_p90_Zscore_deseas_rolling_std_24h"
+]

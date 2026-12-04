@@ -1,0 +1,15 @@
+[
+  "pcen_33_iqr_RSI_deseas_rolling_min_24h",
+  "logmel_26_p75_MACD_Signal_deseas_rolling_range_12h",
+  "spec_contrast_6_kurtosis_MACD_deseas_rel_change_24h",
+  "pcen_12_entropy_MACD_Signal_deseas_rel_change_24h",
+  "pcen_15_kurtosis_MACD_Signal_deseas_rel_change_24h",
+  "pcen_2_max_MACD_deseas_lag_12h",
+  "logmel_34_max_MACD_Signal_deseas_rel_change_24h",
+  "spec_centroid_0_skewness_MACD_Hist_deseas_rolling_mean_24h",
+  "delta2_8_monotonicity_MACD_Signal_deseas_rel_change_24h",
+  "spec_centroid_0_skewness_MACD_Signal_deseas_rel_change_24h",
+  "pcen_12_kurtosis_MACD_Signal_deseas_rel_change_24h",
+  "pcen_0_autocorr_lag1_MACD_Signal_deseas_lag_12h",
+  "spec_rolloff_95_0_skewness_MACD_deseas_rel_change_24h"
+]

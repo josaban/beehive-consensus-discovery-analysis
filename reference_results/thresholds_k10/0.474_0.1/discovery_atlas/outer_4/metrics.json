@@ -1,0 +1,22 @@
+{
+  "branch": "discovery_atlas",
+  "outer_test": 4,
+  "n_features": 4,
+  "pilot": false,
+  "status": "ok",
+  "C": 0.1,
+  "threshold": 0.54,
+  "n": 444,
+  "absent_TP": 44,
+  "absent_FN": 9,
+  "absent_FP": 103,
+  "absent_TN": 288,
+  "macro_f1": 0.6386046511627907,
+  "absent_f1": 0.44,
+  "present_f1": 0.8372093023255814,
+  "mcc": 0.3904719268847766,
+  "absent_precision": 0.29931972789115646,
+  "absent_recall": 0.8301886792452831,
+  "score": 0.7876518438512684,
+  "absent_average_precision": 0.29770262507927214
+}

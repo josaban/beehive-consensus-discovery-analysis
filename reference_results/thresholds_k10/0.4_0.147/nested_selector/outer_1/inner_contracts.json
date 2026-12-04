@@ -1,0 +1,62 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "pcen_26_autocorr_lag1_MACD_deseas_lag_24h",
+      "logmel_26_median_MACD_deseas_lag_24h",
+      "mfcc_4_p90_MACD_deseas_lag_24h",
+      "mfcc_11_max_MACD_deseas_lag_24h",
+      "delta2_2_autocorr_lag1_MACD_deseas_lag_24h",
+      "delta_2_range_MACD_deseas_lag_24h",
+      "delta_6_slope_MACD_deseas_lag_24h",
+      "spec_centroid_0_std_MACD_deseas_lag_24h",
+      "delta_4_min_MACD_Hist_deseas_rolling_max_24h",
+      "zcr_0_cv_MACD_deseas_lag_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "mfcc_5_kurtosis_deseas_rolling_std_24h",
+      "delta_12_range_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_29_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_1_min_RV_deseas_rolling_max_24h",
+      "mfcc_5_kurtosis_RV_deseas_rolling_mean_24h",
+      "logmel_15_min_RV_deseas_rolling_range_24h",
+      "delta_10_p10_RV_deseas_rolling_range_24h",
+      "logmel_8_min_RV_deseas_rolling_range_24h",
+      "logmel_22_min_RV_deseas_rolling_range_24h",
+      "logmel_4_min_RV_deseas_rolling_range_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "delta_8_std_MACD_Signal_deseas_rolling_mean_12h",
+      "delta2_9_mean_MACD_Signal_deseas_rolling_max_12h",
+      "logmel_37_min_Zscore_deseas_rolling_min_24h",
+      "delta_8_std_MACD_deseas_rolling_max_24h",
+      "delta_8_std_MACD_Signal_deseas_rolling_min_24h",
+      "logmel_37_min_Zscore_deseas_rolling_range_24h",
+      "delta2_2_iqr_MACD_Signal_deseas_rolling_max_24h",
+      "logmel_8_slope_MACD_Signal_deseas_rolling_max_24h",
+      "delta_8_std_MACD_Signal_deseas_lag_12h",
+      "delta2_6_entropy_MACD_Signal_deseas_rolling_max_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  }
+]

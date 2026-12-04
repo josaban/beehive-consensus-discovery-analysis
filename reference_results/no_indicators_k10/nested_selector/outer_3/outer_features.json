@@ -1,0 +1,12 @@
+[
+  "logmel_8_min_deseas_rolling_min_24h",
+  "logmel_20_monotonicity_deseas_rolling_std_24h",
+  "pcen_3_p90_deseas_rolling_max_24h",
+  "logmel_30_monotonicity_deseas_rolling_max_12h",
+  "logmel_12_monotonicity_deseas_rolling_max_24h",
+  "logmel_29_min_deseas_rolling_range_24h",
+  "logmel_30_monotonicity_deseas_rolling_max_24h",
+  "logmel_25_min_deseas_rolling_range_24h",
+  "logmel_36_min_deseas_rolling_std_24h",
+  "logmel_21_monotonicity_deseas_rolling_max_24h"
+]

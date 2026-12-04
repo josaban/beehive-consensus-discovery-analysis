@@ -1,0 +1,26 @@
+{
+  "features": [
+    "pcen_28_p25_RV_deseas_rolling_max_24h",
+    "pcen_30_min_MACD_Signal_deseas_lag_12h",
+    "delta2_8_cv_RV_deseas_rolling_min_24h",
+    "pcen_27_min_MACD_deseas_lag_24h",
+    "pcen_27_min_MACD_deseas_lag_12h",
+    "pcen_28_median_RV_deseas_rolling_max_12h",
+    "pcen_30_min_MACD_deseas_lag_24h",
+    "pcen_25_min_MACD_deseas_rolling_max_24h",
+    "pcen_28_median_RV_deseas_rolling_max_24h",
+    "pcen_28_p25_RV_deseas_rolling_max_12h",
+    "pcen_25_min_MACD_Signal_deseas_lag_12h",
+    "pcen_27_p75_MACD_deseas_rolling_max_24h",
+    "pcen_31_min_MACD_deseas_lag_24h"
+  ],
+  "fit_hives": [
+    4,
+    5
+  ],
+  "strict_pool_size": 6820,
+  "n_selected": 13,
+  "seconds": 373.45222109998576,
+  "status": "ok",
+  "pilot": false
+}

@@ -1,0 +1,9 @@
+{
+  "replicate": 14,
+  "matched_macro_f1_raw": 0.4354437945720535,
+  "matched_absent_f1_raw": 0.23872217011062985,
+  "matched_complete": true,
+  "gap_macro_f1_raw": 0.1368920656883572,
+  "elapsed_seconds": 21.16884809988551,
+  "error": null
+}

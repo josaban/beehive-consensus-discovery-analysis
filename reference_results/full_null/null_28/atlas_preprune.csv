@@ -1,0 +1,2 @@
+feature,support,delta_min,delta_max,effect_worst,effect_mean,hive_worst,hive_mean,margin
+pcen_7_skewness_MACD_Signal_deseas_rolling_max_24h,4,0.5215132693393563,0.7754187604690117,0.5215132693393563,0.5888523972609289,0.1425108032830876,0.07972141239889342,0.2966949165330241

@@ -1,0 +1,25 @@
+{
+  "pilot": false,
+  "seconds": 9.240232199896127,
+  "signature": "b164ca8ea129f1d51cdf41895f2ad46835a7c3451faa06c26d8b23fd81db9c30",
+  "interpretation": "Within-cohort nested selector; atlas is cross-fold-informed discovery, gap is descriptive",
+  "historical_K": 13,
+  "branches": {
+    "discovery_atlas": {
+      "complete": false,
+      "successful_folds": 0,
+      "macro_f1": null,
+      "absent_f1": null,
+      "absent_average_precision": null
+    },
+    "nested_selector": {
+      "complete": false,
+      "successful_folds": 0,
+      "macro_f1": null,
+      "absent_f1": null,
+      "absent_average_precision": null
+    }
+  },
+  "descriptive_gap": null,
+  "status": "completed_with_undefined_models"
+}

@@ -1,0 +1,15 @@
+[
+  "pcen_38_median_RV_deseas_rolling_min_24h",
+  "mfcc_4_p10_RSI_deseas_rolling_mean_12h",
+  "pcen_33_p10_RV_deseas_rolling_min_24h",
+  "pcen_38_p25_RV_deseas_rolling_min_24h",
+  "pcen_33_p10_RV_deseas_rolling_min_12h",
+  "logmel_37_median_RV_deseas_rolling_median_24h",
+  "delta2_6_cv_RSI_deseas_rolling_min_24h",
+  "pcen_3_p75_RSI_deseas_rolling_median_24h",
+  "logmel_26_monotonicity_RSI_deseas_rolling_mean_24h",
+  "spec_bandwidth_0_std_deseas_rolling_range_24h",
+  "pcen_4_entropy_RSI_deseas_rolling_median_24h",
+  "delta_10_cv_RSI_deseas_rolling_min_24h",
+  "pcen_36_p25_RV_deseas_rolling_min_24h"
+]

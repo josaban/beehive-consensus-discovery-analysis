@@ -1,0 +1,124 @@
+{
+  "fit": [
+    1,
+    4,
+    5
+  ],
+  "strict_pool": 1213,
+  "shortlist": [
+    "delta_8_p75_MACD_deseas_lag_24h",
+    "logmel_0_p10_MACD_deseas_lag_24h",
+    "mfcc_11_max_MACD_deseas_lag_24h",
+    "logmel_16_p10_MACD_deseas_lag_24h",
+    "mfcc_1_p25_MACD_deseas_lag_24h",
+    "logmel_26_median_MACD_Signal_deseas_lag_24h",
+    "pcen_25_autocorr_lag1_MACD_deseas_lag_24h",
+    "logmel_28_p10_MACD_deseas_lag_24h",
+    "pcen_36_range_MACD_deseas_lag_24h",
+    "pcen_28_p90_MACD_deseas_rolling_max_24h",
+    "delta_2_autocorr_lag1_MACD_deseas_lag_24h",
+    "logmel_38_p10_MACD_deseas_lag_24h",
+    "delta2_11_max_MACD_deseas_lag_24h",
+    "logmel_16_slope_MACD_deseas_rolling_max_12h",
+    "spec_rolloff_0_cv_MACD_deseas_rolling_max_6h",
+    "spec_rolloff_0_cv_MACD_deseas",
+    "mfcc_12_skewness_MACD_deseas_rolling_min_24h",
+    "pcen_37_p90_MACD_deseas_rolling_max_24h",
+    "delta2_7_mean_MACD_deseas_lag_24h",
+    "delta_0_iqr_MACD_Signal_deseas_lag_24h",
+    "pcen_34_autocorr_lag1_MACD_deseas_lag_12h",
+    "logmel_15_slope_MACD_deseas_rolling_max_24h",
+    "logmel_21_autocorr_lag1_MACD_deseas_lag_24h",
+    "logmel_34_p10_MACD_Signal_deseas_lag_24h",
+    "logmel_34_p10_MACD_deseas_rolling_mean_24h",
+    "logmel_0_p10_MACD_Signal_deseas_lag_24h",
+    "spec_contrast_6_cv_MACD_deseas_lag_12h",
+    "pcen_26_iqr_MACD_deseas_lag_24h",
+    "logmel_16_slope_MACD_deseas_lag_6h",
+    "logmel_8_slope_MACD_Signal_deseas_rolling_max_12h",
+    "logmel_16_slope_MACD_deseas_rolling_median_6h",
+    "logmel_21_entropy_MACD_Signal_deseas_lag_24h",
+    "mfcc_1_iqr_MACD_deseas_rolling_mean_24h",
+    "pcen_1_entropy_MACD_deseas_rolling_min_24h",
+    "delta_9_median_MACD_deseas_rolling_max_24h",
+    "mfcc_1_iqr_MACD_deseas_rolling_max_6h",
+    "logmel_34_p10_MACD_deseas_lag_12h",
+    "mfcc_1_iqr_MACD_deseas_lag_12h",
+    "logmel_37_p10_MACD_deseas_lag_12h",
+    "logmel_29_slope_MACD_deseas_rolling_mean_24h",
+    "pcen_25_autocorr_lag1_MACD_Signal_deseas_lag_24h",
+    "pcen_28_p90_MACD_deseas_lag_12h",
+    "pcen_36_range_MACD_Signal_deseas_lag_24h",
+    "logmel_16_slope_MACD_deseas",
+    "pcen_28_p90_MACD_deseas_rolling_max_12h",
+    "logmel_34_p10_MACD_Signal_deseas_lag_12h",
+    "spec_contrast_6_min_MACD_deseas_rolling_mean_12h",
+    "pcen_10_iqr_MACD_deseas_lag_24h",
+    "pcen_9_std_MACD_Signal_deseas_rolling_max_24h",
+    "rms_0_slope_MACD_deseas_rolling_median_24h"
+  ],
+  "features": [
+    "logmel_0_p10_MACD_deseas_lag_24h",
+    "logmel_38_p10_MACD_deseas_lag_24h",
+    "delta2_11_max_MACD_deseas_lag_24h",
+    "logmel_34_p10_MACD_Signal_deseas_lag_24h",
+    "logmel_16_p10_MACD_deseas_lag_24h",
+    "logmel_28_p10_MACD_deseas_lag_24h",
+    "pcen_28_p90_MACD_deseas_lag_12h",
+    "mfcc_11_max_MACD_deseas_lag_24h",
+    "logmel_8_slope_MACD_Signal_deseas_rolling_max_12h",
+    "delta_8_p75_MACD_deseas_lag_24h"
+  ],
+  "trace": [
+    {
+      "step": 1,
+      "score": 0.7759154022611551,
+      "feature": "logmel_0_p10_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 2,
+      "score": 0.8098503888359344,
+      "feature": "logmel_38_p10_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 3,
+      "score": 0.8254831734018111,
+      "feature": "delta2_11_max_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 4,
+      "score": 0.8304359444189953,
+      "feature": "logmel_34_p10_MACD_Signal_deseas_lag_24h"
+    },
+    {
+      "step": 5,
+      "score": 0.8284182710456776,
+      "feature": "logmel_16_p10_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 6,
+      "score": 0.826947003849303,
+      "feature": "logmel_28_p10_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 7,
+      "score": 0.7976558493361445,
+      "feature": "pcen_28_p90_MACD_deseas_lag_12h"
+    },
+    {
+      "step": 8,
+      "score": 0.7923947535434737,
+      "feature": "mfcc_11_max_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 9,
+      "score": 0.7937012327132947,
+      "feature": "logmel_8_slope_MACD_Signal_deseas_rolling_max_12h"
+    },
+    {
+      "step": 10,
+      "score": 0.7937012327132947,
+      "feature": "delta_8_p75_MACD_deseas_lag_24h"
+    }
+  ]
+}

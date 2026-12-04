@@ -1,0 +1,2 @@
+feature,support,delta_min,delta_max,effect_worst,effect_mean,hive_worst,hive_mean,margin
+logmel_35_p25_MACD_Signal_deseas_rel_change_24h,4,-0.7378172588832488,-0.4793654608821055,0.4793654608821055,0.516251187545659,0.120214470199758,0.06586100840835328,0.2946699716592236

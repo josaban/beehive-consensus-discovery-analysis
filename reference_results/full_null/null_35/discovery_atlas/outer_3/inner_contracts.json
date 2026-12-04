@@ -1,0 +1,56 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "delta2_0_p90_MACD_Hist_deseas_rolling_median_24h",
+      "logmel_24_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+      "zcr_0_skewness_MACD_Signal_deseas_rolling_max_6h",
+      "delta2_7_p10_MACD_Hist_deseas_rolling_mean_12h",
+      "delta2_7_std_MACD_Hist_deseas_rolling_mean_12h",
+      "delta2_7_p10_MACD_Signal_deseas_rel_change_12h",
+      "delta2_7_p10_MACD_Hist_deseas_rolling_mean_24h",
+      "delta_11_min_RSI_deseas_rolling_mean_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "delta2_0_p90_MACD_Hist_deseas_rolling_median_24h",
+      "logmel_24_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+      "zcr_0_skewness_MACD_Signal_deseas_rolling_max_6h",
+      "delta2_7_p10_MACD_Hist_deseas_rolling_mean_12h",
+      "delta2_7_std_MACD_Hist_deseas_rolling_mean_12h",
+      "delta2_7_p10_MACD_Signal_deseas_rel_change_12h",
+      "delta2_7_p10_MACD_Hist_deseas_rolling_mean_24h",
+      "delta_11_min_RSI_deseas_rolling_mean_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      4
+    ],
+    "features": [
+      "delta2_0_p90_MACD_Hist_deseas_rolling_median_24h",
+      "logmel_24_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+      "zcr_0_skewness_MACD_Signal_deseas_rolling_max_6h",
+      "delta2_7_p10_MACD_Hist_deseas_rolling_mean_12h",
+      "delta2_7_std_MACD_Hist_deseas_rolling_mean_12h",
+      "delta2_7_p10_MACD_Signal_deseas_rel_change_12h",
+      "delta2_7_p10_MACD_Hist_deseas_rolling_mean_24h",
+      "delta_11_min_RSI_deseas_rolling_mean_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

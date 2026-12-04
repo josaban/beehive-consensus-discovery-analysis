@@ -1,0 +1,15 @@
+[
+  "pcen_17_skewness_Zscore_deseas_rolling_max_24h",
+  "pcen_29_skewness_Zscore_deseas_rolling_std_24h",
+  "spec_rolloff_0_max_Zscore_deseas_rolling_max_24h",
+  "spec_centroid_0_p25_MACD_Hist_deseas_rolling_mean_24h",
+  "rms_0_p25_MACD_deseas_rolling_min_12h",
+  "flux_0_p75_MACD_Signal_deseas_rel_change_24h",
+  "pcen_29_kurtosis_Zscore_deseas_rolling_std_24h",
+  "spec_centroid_0_p75_MACD_Hist_deseas_rolling_max_24h",
+  "pcen_17_skewness_Zscore_deseas_rolling_range_24h",
+  "pcen_10_monotonicity_MACD_Hist_deseas_rolling_max_24h",
+  "pcen_24_slope_MACD_Signal_deseas_rel_change_24h",
+  "pcen_19_entropy_Zscore_deseas_rolling_std_24h",
+  "logmel_17_p25_MACD_Signal_deseas_rel_change_24h"
+]

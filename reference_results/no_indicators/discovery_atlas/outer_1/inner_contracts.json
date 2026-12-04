@@ -1,0 +1,35 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "logmel_8_min_deseas_rolling_min_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "logmel_8_min_deseas_rolling_min_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "logmel_8_min_deseas_rolling_min_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

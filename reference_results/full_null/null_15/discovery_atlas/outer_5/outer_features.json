@@ -1,0 +1,12 @@
+[
+  "logmel_12_p90_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_30_range_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_11_entropy_MACD_Hist_deseas_rolling_max_24h",
+  "delta2_4_p75_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_6_p25_MACD_Hist_deseas_rolling_max_6h",
+  "logmel_12_p90_MACD_Hist_deseas_rolling_mean_12h",
+  "logmel_12_p90_MACD_Hist",
+  "logmel_12_p90_MACD_Hist_deseas_lag_6h",
+  "logmel_12_p90_MACD_Hist_deseas_rolling_median_6h",
+  "logmel_6_p25_MACD_Hist_deseas_rolling_min_6h"
+]

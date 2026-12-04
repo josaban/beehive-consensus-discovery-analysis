@@ -1,0 +1,2972 @@
+# 0. Master configuration — edit only this cell when changing compute budget.
+from pathlib import Path
+import os, sys, json, time, hashlib, platform, traceback, warnings, re, runpy
+from datetime import datetime, timezone
+
+warnings.filterwarnings("ignore")
+
+PROJECT_ROOT_OVERRIDE = Path(os.environ.get(
+    "BEEHIVE_PROJECT_ROOT",
+    r"<local_checkout_path>",
+)).resolve()
+
+def locate_project_root(start=None):
+    candidates = []
+    if start is not None:
+        candidates.append(Path(start).resolve())
+    candidates.extend([PROJECT_ROOT_OVERRIDE, Path.cwd().resolve(), Path.cwd().resolve().parent])
+    for candidate in candidates:
+        if len(list(candidate.glob("loho_fold_*_rolling.parquet"))) >= 4:
+            return candidate
+    raise FileNotFoundError(
+        "Could not locate the folder containing the four loho_fold_*_rolling.parquet files. "
+        "Set the BEEHIVE_PROJECT_ROOT environment variable or edit PROJECT_ROOT_OVERRIDE."
+    )
+
+PROJECT_ROOT = locate_project_root()
+RELEASE_ROOT = PROJECT_ROOT / "beehive-consensus-discovery-analysis"
+RELEASE_NOTEBOOK_DIR = RELEASE_ROOT / "notebooks"
+RELEASE_SCRIPT_DIR = RELEASE_ROOT / "scripts"
+
+REVISION_RUN_ROOT = PROJECT_ROOT / "ieee_access_revision_complete"
+REVISION_OUT_DIR = REVISION_RUN_ROOT / "paper_safe_consensus_atlas"
+STRICT_OUT_DIR = REVISION_RUN_ROOT / "paper_grade_nested_loho_v3"
+REVIEWER_DIR = REVISION_RUN_ROOT / "reviewer"
+MASTER_LOG_DIR = REVISION_RUN_ROOT / "master_logs"
+MASTER_CKPT_DIR = REVISION_RUN_ROOT / "master_checkpoints"
+for _d in [REVISION_RUN_ROOT, REVISION_OUT_DIR, STRICT_OUT_DIR, REVIEWER_DIR, MASTER_LOG_DIR, MASTER_CKPT_DIR]:
+    _d.mkdir(parents=True, exist_ok=True)
+
+# Safe execution profiles.
+# - r2_2_extension: reuse all completed reviewer evidence and continue only R2.2.
+# - r2_2_benchmark: historical outputs are read-only inputs; run one corrected null replicate.
+# - reviewer_suite: run all reviewer additions, reusing historical released outputs.
+# - full_revision: reproduce stages 01–14 and run all reviewer additions.
+EXECUTION_PROFILE = "r2_2_extension"
+if EXECUTION_PROFILE not in {"r2_2_extension", "r2_2_benchmark", "reviewer_suite", "full_revision"}:
+    raise ValueError(f"Unknown EXECUTION_PROFILE={EXECUTION_PROFILE!r}")
+
+RUN_RAW_AUDIO_STAGE = False
+RUN_LEGACY_STAGES = EXECUTION_PROFILE == "full_revision"
+RUN_SUPPLEMENTAL_SCRIPTS = EXECUTION_PROFILE == "full_revision"
+RUN_THRESHOLD_SENSITIVITY = EXECUTION_PROFILE in {"reviewer_suite", "full_revision"}
+RUN_TEMPORAL_DESCRIPTOR_SENSITIVITY = EXECUTION_PROFILE in {"reviewer_suite", "full_revision"}
+RUN_COMPONENT_ABLATIONS = EXECUTION_PROFILE in {"reviewer_suite", "full_revision"}
+RUN_ENVIRONMENTAL_AUDIT = EXECUTION_PROFILE in {"reviewer_suite", "full_revision"}
+RUN_FULL_STRUCTURED_NULL = True
+
+# In extension mode all already-completed reviewer analyses are read-only.
+if EXECUTION_PROFILE == "r2_2_extension":
+    RUN_LEGACY_STAGES = False
+    RUN_SUPPLEMENTAL_SCRIPTS = False
+    RUN_THRESHOLD_SENSITIVITY = False
+    RUN_TEMPORAL_DESCRIPTOR_SENSITIVITY = False
+    RUN_COMPONENT_ABLATIONS = False
+    RUN_ENVIRONMENTAL_AUDIT = False
+RUN_REVIEWER_EXPERIMENTS = any([
+    RUN_THRESHOLD_SENSITIVITY, RUN_TEMPORAL_DESCRIPTOR_SENSITIVITY,
+    RUN_COMPONENT_ABLATIONS, RUN_ENVIRONMENTAL_AUDIT, RUN_FULL_STRUCTURED_NULL,
+])
+SKIP_COMPLETED_STAGES = True
+RUN_LEAVE_ONE_OUT_MLP = True
+N_FIXED_ATLAS_PERMUTATIONS = 100
+N_RANDOM_FEATURE_SETS = 100
+N_RANDOM_FULLPOOL = 100
+
+# Reviewer-requested additions
+N_TEMPORAL_SHIFTS = 199
+DELTA_THRESHOLD_GRID = [0.40, 0.474, 0.55]
+HIVE_THRESHOLD_GRID = [0.10, 0.147, 0.20]
+# Resume progression: benchmark (1) -> pilot (20) -> extended49 (49) -> optional final (99).
+# IMPORTANT: keep FULL_NULL_SCHEMA_VERSION unchanged so the pilot checkpoints are reused.
+FULL_NULL_RUN_MODE = "extended49"
+FULL_NULL_SCHEMA_VERSION = "r2_gap_shifted_train_test_dual_matched_final_v5"
+FULL_NULL_MODE_TARGETS = {"benchmark": 1, "pilot": 20, "extended49": 49, "final": 99}
+if FULL_NULL_RUN_MODE not in FULL_NULL_MODE_TARGETS:
+    raise ValueError(f"Unknown FULL_NULL_RUN_MODE={FULL_NULL_RUN_MODE!r}")
+FULL_NULL_TARGET_REPS = FULL_NULL_MODE_TARGETS[FULL_NULL_RUN_MODE]
+FULL_NULL_MIN_REPORTABLE_REPS = 19
+FULL_NULL_BATCH_SIZE = 1
+FULL_NULL_TIME_BUDGET_HOURS = 72.0
+FULL_NULL_FEATURE_CHUNK_SIZE = 512
+
+# Structured temporal null policy.
+# Within each hive, rows are first ordered by timestamp and the queen-state sequence is
+# circularly rotated by a nonzero offset. All offsets that actually change the label
+# assignment are eligible. This preserves class counts and the complete circular
+# serial/run structure without imposing an arbitrary minimum-hour cutoff on the
+# randomization space. Realized temporal displacement and label-change rate are still
+# audited and reported as diagnostics.
+CIRCULAR_SHIFT_POLICY = "all_nonzero_label_changing_time_ordered_offsets"
+MIN_CIRCULAR_SHIFT_ROWS_IF_NO_TIME = 6
+
+# Exact memory-safe rank-ordered Spearman pruning for large ablation pools.
+# The no-hive-invariance size-matched ablation stops once the first 13 retained
+# representatives are known; later candidates cannot alter earlier greedy selections.
+STREAMING_CORR_BLOCK_SIZE = 96
+
+# Locked scientific constants
+LABEL_COL = "queen_presence"
+HIVE_COL = "hive_number"
+SPLIT_COL = "loho_split"
+TIME_COL = "dt"
+FDR_Q_MAX = 0.05
+DELTA_THR = 0.474
+HIVE_DELTA_MEAN_MAX = 0.147
+HIVE_DELTA_MAX_MAX = 0.147
+CONSENSUS_REQUIRED_FOLDS = 4
+CORR_THRESHOLD = 0.90
+RANDOM_SEED = 42
+
+print("PROJECT_ROOT      :", PROJECT_ROOT)
+print("REVISION_RUN_ROOT :", REVISION_RUN_ROOT)
+print("Historical outputs are read-only and will not be overwritten.")
+print("EXECUTION_PROFILE   :", EXECUTION_PROFILE)
+print("FULL_NULL_RUN_MODE  :", FULL_NULL_RUN_MODE)
+print("FULL_NULL_TARGET_REPS:", FULL_NULL_TARGET_REPS)
+if EXECUTION_PROFILE == "r2_2_extension":
+    print("Extension mode: R2.3/R2.4/R1.8/R1.4 are reused read-only; only missing R2.2 replicates are computed.")
+
+
+# 1. Dependency, input, and reproducibility audit.
+import importlib.util
+
+REQUIRED_MODULES = {
+    "numpy": "numpy", "pandas": "pandas", "scipy": "scipy",
+    "sklearn": "scikit-learn", "statsmodels": "statsmodels",
+    "matplotlib": "matplotlib", "pyarrow": "pyarrow",
+    "fastparquet": "fastparquet", "tqdm": "tqdm",
+}
+missing = [pip_name for module, pip_name in REQUIRED_MODULES.items() if importlib.util.find_spec(module) is None]
+if missing:
+    req = RELEASE_ROOT / "requirements.txt"
+    raise RuntimeError(
+        "Missing Python packages: " + ", ".join(missing) + "\n"
+        f"Install once with:  python -m pip install -r \"{req}\"\n"
+        "Then restart the kernel and run this notebook again."
+    )
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import scipy
+import sklearn
+import pyarrow
+import pyarrow.parquet as pq
+from scipy.stats import mannwhitneyu
+from sklearn.model_selection import GroupKFold
+from statsmodels.stats.multitest import multipletests
+from IPython.display import display, Markdown
+
+if str(RELEASE_ROOT) not in sys.path:
+    sys.path.insert(0, str(RELEASE_ROOT))
+import bee_consensus_common as bc
+
+def sha256_file(path, block_size=2**20):
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for block in iter(lambda: fh.read(block_size), b""):
+            h.update(block)
+    return h.hexdigest()
+
+fold_files = sorted(PROJECT_ROOT.glob("loho_fold_*_rolling.parquet"))
+if len(fold_files) != 4:
+    raise AssertionError(f"Expected exactly four rolling LOHO fold files; found {len(fold_files)}")
+
+input_manifest = pd.DataFrame([
+    {
+        "path": str(p), "name": p.name, "size_bytes": p.stat().st_size,
+        "mtime_utc": datetime.fromtimestamp(p.stat().st_mtime, tz=timezone.utc).isoformat(),
+        "sha256": sha256_file(p),
+    }
+    for p in fold_files
+])
+input_manifest.to_csv(MASTER_LOG_DIR / "locked_input_manifest.csv", index=False)
+
+environment = {
+    "created_utc": datetime.now(timezone.utc).isoformat(),
+    "python": sys.version, "platform": platform.platform(),
+    "numpy": np.__version__, "pandas": pd.__version__,
+    "scipy": scipy.__version__, "scikit_learn": sklearn.__version__,
+    "pyarrow": pyarrow.__version__, "project_root": str(PROJECT_ROOT),
+    "release_root": str(RELEASE_ROOT), "revision_run_root": str(REVISION_RUN_ROOT),
+}
+(MASTER_LOG_DIR / "environment.json").write_text(json.dumps(environment, indent=2), encoding="utf-8")
+display(input_manifest[["name", "size_bytes", "sha256"]])
+
+
+# 2. Read-only notebook/script runner with output redirection and checkpoints.
+_MASTER_PROJECT_ROOT = PROJECT_ROOT
+_MASTER_REVISION_OUT = REVISION_OUT_DIR
+_MASTER_STRICT_OUT = STRICT_OUT_DIR
+_MASTER_STAGE_NAMESPACES = {}
+
+def _master_ensure_dirs(_root):
+    out = REVISION_OUT_DIR
+    dirs = {
+        "OUT_DIR": out, "TABLE_DIR": out / "tables", "FIG_DIR": out / "figures",
+        "FEATURE_DIR": out / "features", "PRED_DIR": out / "predictions",
+        "LOG_DIR": out / "logs", "CKPT_DIR": out / "checkpoints",
+    }
+    for path in dirs.values():
+        path.mkdir(parents=True, exist_ok=True)
+    return dirs
+
+def _replace_assignment(source, name, value_repr):
+    pattern = rf"(?m)^(\s*){re.escape(name)}\s*=.*$"
+    return re.sub(pattern, lambda m: f"{m.group(1)}{name} = {value_repr}", source)
+
+def transform_release_source(source, overrides=None):
+    source = source.replace(
+        'Path(r"REPLACE_WITH_PATH_TO_FOLDER_CONTAINING_LOHO_FOLDS")',
+        '_MASTER_PROJECT_ROOT',
+    )
+    source = source.replace("DIRS = bc.ensure_dirs(ROOT_DIR)", "DIRS = _master_ensure_dirs(ROOT_DIR)")
+    source = source.replace('ROOT_DIR / "paper_safe_consensus_atlas"', "_MASTER_REVISION_OUT")
+    source = source.replace("ROOT_DIR / 'paper_safe_consensus_atlas'", "_MASTER_REVISION_OUT")
+    source = source.replace('_MASTER_PROJECT_ROOT / "paper_safe_consensus_atlas/', '_MASTER_REVISION_OUT / "')
+    source = source.replace("_MASTER_PROJECT_ROOT / 'paper_safe_consensus_atlas/", "_MASTER_REVISION_OUT / '")
+    source = source.replace(
+        'OUT_DIR = ROOT_DIR / f"paper_grade_nested_loho_v3{_OUT_SUFFIX}"',
+        'OUT_DIR = _MASTER_STRICT_OUT',
+    )
+    # A few release cells intentionally use relative paper_safe_consensus_atlas paths.
+    # They resolve correctly because execution temporarily changes cwd to REVISION_RUN_ROOT.
+    for name, value in (overrides or {}).items():
+        source = _replace_assignment(source, name, repr(value))
+    lines = source.splitlines()
+    if lines and lines[0].lstrip().startswith("%%"):
+        lines = lines[1:]
+    lines = [line for line in lines if not line.lstrip().startswith(("%pip", "!pip"))]
+    return "\n".join(lines) + "\n"
+
+def stage_marker(stage_name):
+    return MASTER_CKPT_DIR / f"{stage_name}.complete.json"
+
+def execute_release_notebook(path, stage_name, overrides=None, stop_after_cell=None,
+                             checkpoint=True, keep_namespace=False):
+    path = Path(path)
+    marker = stage_marker(stage_name)
+    if checkpoint and SKIP_COMPLETED_STAGES and marker.exists():
+        print(f"[SKIP completed] {stage_name}")
+        return None
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    ns = {
+        "__name__": f"__master_stage_{stage_name}__", "__file__": str(path),
+        "_MASTER_PROJECT_ROOT": PROJECT_ROOT, "_MASTER_REVISION_OUT": REVISION_OUT_DIR,
+        "_MASTER_STRICT_OUT": STRICT_OUT_DIR, "_master_ensure_dirs": _master_ensure_dirs,
+        "display": display, "Markdown": Markdown,
+    }
+    old_cwd = Path.cwd()
+    started = time.time()
+    print(f"\n{'='*88}\nRUN {stage_name}: {path.name}\n{'='*88}")
+    try:
+        os.chdir(REVISION_RUN_ROOT)
+        for cell_index, cell in enumerate(payload.get("cells", [])):
+            if stop_after_cell is not None and cell_index > stop_after_cell:
+                break
+            if cell.get("cell_type") != "code":
+                continue
+            source = transform_release_source("".join(cell.get("source", [])), overrides=overrides)
+            if not source.strip():
+                continue
+            try:
+                exec(compile(source, f"{path.name}:cell_{cell_index}", "exec"), ns, ns)
+            except Exception as exc:
+                raise RuntimeError(f"{stage_name} failed in cell {cell_index}: {exc}") from exc
+        elapsed = time.time() - started
+        if checkpoint:
+            marker.write_text(json.dumps({
+                "stage": stage_name, "source": str(path),
+                "source_sha256": sha256_file(path), "elapsed_seconds": elapsed,
+                "completed_utc": datetime.now(timezone.utc).isoformat(),
+            }, indent=2), encoding="utf-8")
+        print(f"[DONE] {stage_name} in {elapsed/60:.1f} min")
+    finally:
+        os.chdir(old_cwd)
+    if keep_namespace:
+        _MASTER_STAGE_NAMESPACES[stage_name] = ns
+        return ns
+    return None
+
+def execute_release_script(path, stage_name, overrides=None):
+    path = Path(path)
+    marker = stage_marker(stage_name)
+    if SKIP_COMPLETED_STAGES and marker.exists():
+        print(f"[SKIP completed] {stage_name}")
+        return
+    source = transform_release_source(path.read_text(encoding="utf-8"), overrides=overrides)
+    ns = {
+        "__name__": "__main__", "__file__": str(path),
+        "_MASTER_PROJECT_ROOT": PROJECT_ROOT, "_MASTER_REVISION_OUT": REVISION_OUT_DIR,
+        "_MASTER_STRICT_OUT": STRICT_OUT_DIR, "_master_ensure_dirs": _master_ensure_dirs,
+    }
+    old_cwd = Path.cwd(); started = time.time()
+    try:
+        os.chdir(REVISION_RUN_ROOT)
+        exec(compile(source, str(path), "exec"), ns, ns)
+        marker.write_text(json.dumps({
+            "stage": stage_name, "source": str(path), "source_sha256": sha256_file(path),
+            "elapsed_seconds": time.time() - started,
+            "completed_utc": datetime.now(timezone.utc).isoformat(),
+        }, indent=2), encoding="utf-8")
+    finally:
+        os.chdir(old_cwd)
+
+
+# 3. Execute the complete released notebook sequence.
+LEGACY_STAGES = [
+    ("01_strict_screening", "01_screen_features_per_loho_fold.ipynb", {}),
+    ("02_consensus_atlas", "02_build_consensus_feature_atlas.ipynb", {}),
+    ("03_atlas_models", "03_evaluate_consensus_models_nested_loho.ipynb", {}),
+    ("04_fixed_atlas_permutation", "04_run_label_permutation_control.ipynb",
+     {"N_LABEL_PERMUTATIONS": N_FIXED_ATLAS_PERMUTATIONS}),
+    ("05_random_feature_controls", "05_run_random_feature_controls.ipynb",
+     {"N_RANDOM_FEATURE_SETS": N_RANDOM_FEATURE_SETS}),
+    ("06_recording_ablations", "06_run_recording_level_feature_ablations.ipynb", {}),
+    ("07_summary_figures", "07_generate_summary_tables_and_figures.ipynb", {}),
+    ("08_shuffle_optimism_controls", "08_run_random_shuffle_and_optimism_controls.ipynb",
+     {"N_RANDOM_FULLPOOL": N_RANDOM_FULLPOOL}),
+    ("09_gap_threshold_counts", "09_analyze_consensus_gap_and_threshold_sensitivity.ipynb", {}),
+    ("10_time_metadata_loo", "10_evaluate_time_metadata_and_leave_one_descriptor_out.ipynb",
+     {"RUN_LEAVE_ONE_OUT_MLP": RUN_LEAVE_ONE_OUT_MLP}),
+    ("11_leakage_free_selectors", "11_evaluate_leakage_free_feature_selection.ipynb", {}),
+    ("12_sparse_elasticnet", "12_evaluate_sparse_elasticnet_baseline.ipynb", {}),
+    ("13_matched_models_temporal", "13_evaluate_matched_models_and_temporal_patterns.ipynb", {}),
+    ("14_hive_transitions", "14_analyze_queen_state_transitions_by_hive.ipynb", {}),
+]
+
+if RUN_RAW_AUDIO_STAGE:
+    execute_release_notebook(
+        RELEASE_NOTEBOOK_DIR / "00_extract_audio_features_and_build_loho_folds.ipynb",
+        "00_optional_raw_audio_rebuild",
+    )
+
+if RUN_LEGACY_STAGES:
+    for stage_name, filename, overrides in LEGACY_STAGES:
+        execute_release_notebook(RELEASE_NOTEBOOK_DIR / filename, stage_name, overrides=overrides)
+
+if RUN_SUPPLEMENTAL_SCRIPTS:
+    for stage_name, filename in [
+        ("S1_macd_indicator_ablation", "run_macd_indicator_ablation.py"),
+        ("S2_mfcc_frequency_response", "generate_mfcc_frequency_response.py"),
+        ("S3_temporal_feature_traces", "generate_temporal_feature_traces.py"),
+    ]:
+        execute_release_script(RELEASE_SCRIPT_DIR / filename, stage_name)
+
+
+# 4. Canonical inputs and shared reviewer helpers.
+REVIEW_TABLE_DIR = REVIEWER_DIR / "tables"
+REVIEW_FIG_DIR = REVIEWER_DIR / "figures"
+REVIEW_CKPT_DIR = REVIEWER_DIR / "checkpoints"
+REVIEW_FEATURE_DIR = REVIEWER_DIR / "features"
+for _d in [REVIEW_TABLE_DIR, REVIEW_FIG_DIR, REVIEW_CKPT_DIR, REVIEW_FEATURE_DIR]:
+    _d.mkdir(parents=True, exist_ok=True)
+
+
+# Read-only helpers used by the extension profile.
+def require_existing_output(path, label):
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"Required prior reviewer output is missing: {label}: {path}. "
+            "Finish/save the reviewer-suite pilot before running the 49-replicate extension."
+        )
+    return path
+
+def read_existing_csv(path, label):
+    path = require_existing_output(path, label)
+    try:
+        return pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        # A deliberately empty audit table is still a valid prior output.
+        return pd.DataFrame()
+
+
+CACHE_DIR = bc.discover_cache_dir(PROJECT_ROOT)
+FOLD_FILES = bc.find_rolling_folds(PROJECT_ROOT)
+RAWSCREEN_FILES = bc.find_rawscreen_files(PROJECT_ROOT, CACHE_DIR)
+TEST_HIVES = sorted(RAWSCREEN_FILES)
+
+historical_out = PROJECT_ROOT / "paper_safe_consensus_atlas"
+active_feature_file = REVISION_OUT_DIR / "features" / "final_consensus_feature_list.txt"
+if not active_feature_file.exists():
+    active_feature_file = historical_out / "features" / "final_consensus_feature_list.txt"
+FINAL_FEATURES = [line.strip() for line in active_feature_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+if len(FINAL_FEATURES) != 13:
+    print(f"WARNING: locked operating atlas contains {len(FINAL_FEATURES)} descriptors, expected 13.")
+
+MODEL_CONFIG = dict(
+    LABEL_COL=LABEL_COL, HIVE_COL=HIVE_COL, SPLIT_COL=SPLIT_COL, TIME_COL=TIME_COL,
+    SEED=RANDOM_SEED, N_JOBS=1, MODELS_TO_RUN=["LR"],
+    THRESHOLD_MODES=["opt_oof_minimax"],
+    THRESHOLD_GRID=np.round(np.arange(0.01, 0.995, 0.005), 3),
+    LR_C_GRID=[0.1, 1.0, 10.0],
+    RECORDING_ID_CANDIDATES=["recording_id", "filename", "file", "path", "audio_path"],
+)
+
+def bh_qvalues(pvalues):
+    p = np.asarray(pvalues, dtype=float)
+    out = np.full(p.shape, np.nan, dtype=float)
+    valid = np.isfinite(p)
+    if valid.any():
+        out[valid] = multipletests(p[valid], method="fdr_bh")[1]
+    return out
+
+def jaccard(a, b):
+    a, b = set(a), set(b)
+    return len(a & b) / len(a | b) if (a | b) else 1.0
+
+PASS_BOOLEAN_ALIASES = {
+    "strict_pass", "passes_strict", "screen_pass", "passed_screening",
+    "inner_pass", "pass", "row_pass",
+}
+_RAWSCREEN_MEMORY = {}
+_RAWSCREEN_SCHEMA_AUDIT = []
+
+def _direction_consistent_from_raw(values):
+    values = pd.to_numeric(values, errors="coerce").dropna().to_numpy(dtype=float)
+    values = values[np.abs(values) > 1e-12]
+    return bool(len(values) and (np.all(values > 0) or np.all(values < 0)))
+
+def load_threshold_independent_rawscreen(hive, path):
+    hive = int(hive)
+    if hive not in _RAWSCREEN_MEMORY:
+        raw = bc.read_stats_file(path)
+        required = {
+            "inner_fold", "feature", "p", "q", "signed_delta", "abs_delta",
+            "hive_delta_mean", "hive_delta_max",
+        }
+        missing = sorted(required - set(raw.columns))
+        if missing:
+            raise ValueError(f"Rawscreen {Path(path).name} lacks required raw statistics: {missing}")
+        cached_pass = sorted(PASS_BOOLEAN_ALIASES & set(raw.columns))
+        _RAWSCREEN_SCHEMA_AUDIT.append({
+            "test_hive": hive, "path": str(path), "n_rows": len(raw),
+            "n_features": int(raw["feature"].nunique()),
+            "columns": "|".join(map(str, raw.columns)),
+            "cached_pass_columns_present_but_ignored": "|".join(cached_pass),
+            "threshold_pass_recomputed_from_raw_statistics": True,
+        })
+        _RAWSCREEN_MEMORY[hive] = raw
+    return _RAWSCREEN_MEMORY[hive]
+
+def aggregate_rawscreen_explicit(raw, test_hive, delta_thr, hive_thr, enforce_hive_invariance=True):
+    """Exact cheap stage from notebook 01; never consumes cached pass booleans."""
+    work = raw[[
+        "inner_fold", "feature", "p", "q", "signed_delta", "abs_delta",
+        "hive_delta_mean", "hive_delta_max",
+    ]].copy()
+    for col in ["p", "q", "signed_delta", "abs_delta", "hive_delta_mean", "hive_delta_max"]:
+        work[col] = pd.to_numeric(work[col], errors="coerce")
+    work["pass_class"] = (work["q"] <= FDR_Q_MAX) & (work["abs_delta"] >= float(delta_thr))
+    if enforce_hive_invariance:
+        work["pass_hive"] = (
+            (work["hive_delta_mean"] <= float(hive_thr))
+            & (work["hive_delta_max"] <= float(hive_thr))
+        )
+    else:
+        # True invariant-screening ablation: hive-effect statistics are retained only
+        # for audit/reporting and do not affect pass/fail.
+        work["pass_hive"] = True
+    agg = work.groupby("feature", sort=False).agg(
+        inner_folds_observed=("inner_fold", "nunique"),
+        p_mean=("p", "mean"), q_mean=("q", "mean"), q_max=("q", "max"),
+        signed_delta_mean=("signed_delta", "mean"),
+        signed_delta_min=("signed_delta", "min"),
+        signed_delta_max=("signed_delta", "max"),
+        abs_delta_mean=("abs_delta", "mean"), abs_delta_min=("abs_delta", "min"),
+        hive_delta_mean=("hive_delta_mean", "mean"), hive_delta_max=("hive_delta_max", "max"),
+        class_pass_rate=("pass_class", "mean"), hive_pass_rate=("pass_hive", "mean"),
+    ).reset_index()
+    direction = work.groupby("feature", sort=False)["signed_delta"].apply(
+        _direction_consistent_from_raw
+    ).reset_index(name="direction_consistent")
+    agg = agg.merge(direction, on="feature", how="left")
+    n_required = int(work["inner_fold"].nunique())
+    hive_gate = (
+        (agg["hive_pass_rate"] >= 1.0)
+        & (agg["hive_delta_mean"] <= float(hive_thr))
+        & (agg["hive_delta_max"] <= float(hive_thr))
+    ) if enforce_hive_invariance else pd.Series(True, index=agg.index)
+    agg["strict_pass"] = (
+        (agg["inner_folds_observed"] >= n_required)
+        & (agg["class_pass_rate"] >= 1.0)
+        & hive_gate
+        & (agg["abs_delta_min"] >= float(delta_thr))
+        & agg["direction_consistent"].fillna(False).astype(bool)
+    )
+    agg["hive_invariance_enforced"] = bool(enforce_hive_invariance)
+    agg["direction_mean"] = agg["signed_delta_mean"]
+    agg["local_screening_margin"] = (
+        agg["abs_delta_min"] - agg["hive_delta_mean"] - agg["hive_delta_max"]
+    )
+    agg["test_hive"] = int(test_hive)
+    return agg.sort_values(
+        ["strict_pass", "local_screening_margin", "abs_delta_min", "hive_delta_mean"],
+        ascending=[False, False, False, True],
+    ).reset_index(drop=True)
+
+def read_rawscreen_stats(delta_thr, hive_thr, enforce_hive_invariance=True):
+    stats = {}
+    for hive, path in RAWSCREEN_FILES.items():
+        raw = load_threshold_independent_rawscreen(hive, path)
+        stats[int(hive)] = aggregate_rawscreen_explicit(
+            raw, hive, delta_thr, hive_thr, enforce_hive_invariance=enforce_hive_invariance
+        )
+    pd.DataFrame(_RAWSCREEN_SCHEMA_AUDIT).drop_duplicates("test_hive").to_csv(
+        REVIEW_TABLE_DIR / "R2_3_rawscreen_schema_and_recomputation_audit.csv", index=False
+    )
+    return stats
+
+def build_atlas_for_thresholds(delta_thr, hive_thr, corr_threshold=CORR_THRESHOLD,
+                               candidate_filter=None, size_cap=None, post_prune_size_cap=None):
+    stats = read_rawscreen_stats(delta_thr, hive_thr)
+    atlas_all = bc.build_consensus_table_fast(stats, consensus_required_folds=CONSENSUS_REQUIRED_FOLDS)
+    candidates = atlas_all[atlas_all["main_4of4_consensus"]].copy()
+    if candidate_filter is not None:
+        candidates = candidate_filter(candidates).copy()
+    if candidates.empty:
+        return stats, atlas_all, candidates, candidates, pd.DataFrame()
+    if size_cap is not None:
+        candidates = candidates.head(int(size_cap)).copy()
+    cache_key = hashlib.sha1(
+        ("|".join(candidates["feature"].astype(str)) + f"|rho={corr_threshold}").encode()
+    ).hexdigest()[:14]
+    corr_path = REVIEW_CKPT_DIR / f"median_train_spearman_{cache_key}.parquet"
+    if corr_path.exists():
+        corr = pd.read_parquet(corr_path)
+        corr.index = corr.columns
+    else:
+        corr = bc.compute_median_train_spearman(
+            FOLD_FILES, candidates["feature"].tolist(), LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL,
+            max_rows_per_fold=None, seed=RANDOM_SEED,
+        )
+        corr.to_parquet(corr_path)
+    pruned, drops = bc.prune_representatives_lexicographic(candidates, corr, threshold=corr_threshold)
+    if post_prune_size_cap is not None:
+        pruned = pruned.head(int(post_prune_size_cap)).copy()
+    return stats, atlas_all, candidates, pruned, drops
+
+def summarize_fold_metrics(metrics):
+    metric_names = ["macro_f1", "absent_f1", "present_f1", "balanced_accuracy", "mcc", "pr_auc_absent"]
+    empty = {k: np.nan for k in metric_names}
+    if metrics.empty:
+        return empty
+    if "status" in metrics.columns and not metrics["status"].astype(str).eq("ok").all():
+        return empty
+    if "test_hive" in metrics.columns and metrics["test_hive"].nunique() != len(FOLD_FILES):
+        return empty
+    return {
+        c: float(pd.to_numeric(metrics[c], errors="coerce").mean())
+        for c in metric_names if c in metrics
+    }
+
+RANK_PRUNE_COLUMNS = [
+    "rank_class_effect_worst", "rank_class_effect_mean",
+    "rank_hive_dependence_worst_negative", "rank_hive_dependence_mean_negative",
+    "rank_margin_worst",
+]
+
+def _ensure_pruning_rank_columns(frame):
+    out = frame.copy()
+    fallback = {
+        "rank_class_effect_worst": "abs_delta_min",
+        "rank_class_effect_mean": "abs_delta_mean",
+        "rank_hive_dependence_worst_negative": None,
+        "rank_hive_dependence_mean_negative": None,
+        "rank_margin_worst": "local_screening_margin",
+    }
+    if "rank_hive_dependence_worst_negative" not in out and "hive_delta_max" in out:
+        out["rank_hive_dependence_worst_negative"] = -pd.to_numeric(out["hive_delta_max"], errors="coerce")
+    if "rank_hive_dependence_mean_negative" not in out and "hive_delta_mean" in out:
+        out["rank_hive_dependence_mean_negative"] = -pd.to_numeric(out["hive_delta_mean"], errors="coerce")
+    for target, source in fallback.items():
+        if target not in out:
+            if source is None or source not in out:
+                raise ValueError(f"Missing pruning rank column {target}")
+            out[target] = pd.to_numeric(out[source], errors="coerce")
+    return out
+
+def _rank_standardized_block_for_fold(fold_fp, features):
+    """Spearman-ready standardized rank vectors using the same train-only median imputation as bc."""
+    df = bc.read_fold_only_needed_columns(
+        fold_fp, features, LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL
+    )
+    test_hive = bc.parse_test_hive_from_filename(fold_fp)
+    split = df[SPLIT_COL].astype(str).str.lower()
+    train = split.str.contains("train")
+    if train.sum() == 0:
+        train = df[HIVE_COL].astype(str) != str(test_hive)
+    X = df.loc[train, features].replace([np.inf, -np.inf], np.nan).copy()
+    med = X.median(numeric_only=True)
+    X = X.fillna(med)
+    R = X.rank(axis=0, method="average")
+    A = R.to_numpy(dtype=float)
+    means = np.nanmean(A, axis=0)
+    centered = A - means
+    norms = np.sqrt(np.nansum(centered * centered, axis=0))
+    Z = np.full_like(centered, np.nan, dtype=float)
+    good = np.isfinite(norms) & (norms > 0)
+    if good.any():
+        Z[:, good] = centered[:, good] / norms[good]
+    return Z
+
+def greedy_median_spearman_prune_streaming(
+    candidates, fold_files, threshold=CORR_THRESHOLD, block_size=STREAMING_CORR_BLOCK_SIZE,
+    max_kept=None,
+):
+    """Exact greedy representative pruning without constructing a dense p×p matrix.
+
+    It reproduces the rank order and median-of-fold absolute Spearman rule used by
+    bc.prune_representatives_lexicographic. For a size-matched comparison, max_kept=13
+    is exact: the greedy algorithm never replaces an earlier retained representative,
+    so later candidates cannot alter the first 13 retained features.
+    """
+    ranked = _ensure_pruning_rank_columns(candidates).sort_values(
+        RANK_PRUNE_COLUMNS, ascending=[False] * len(RANK_PRUNE_COLUMNS)
+    ).reset_index(drop=True)
+    kept = []
+    drops = []
+    kept_z = {str(Path(fp)): None for fp in fold_files}
+
+    for start in range(0, len(ranked), int(block_size)):
+        block = ranked.iloc[start:start + int(block_size)].copy()
+        block_features = block["feature"].astype(str).tolist()
+        block_z = {
+            str(Path(fp)): _rank_standardized_block_for_fold(fp, block_features)
+            for fp in fold_files
+        }
+
+        for j, (_, row) in enumerate(block.iterrows()):
+            f = str(row["feature"])
+            if kept:
+                per_fold = []
+                for fp in fold_files:
+                    key = str(Path(fp))
+                    z = block_z[key][:, j]
+                    K = kept_z[key]
+                    if K is None or K.shape[1] == 0 or not np.isfinite(z).any():
+                        per_fold.append(np.full(len(kept), np.nan))
+                    else:
+                        # Columns are unit-norm centered ranks, so dot product = Spearman rho.
+                        per_fold.append(np.abs(K.T @ z))
+                with np.errstate(all="ignore"):
+                    med = np.nanmedian(np.vstack(per_fold), axis=0)
+                hit = np.where(np.isfinite(med) & (med >= float(threshold)))[0]
+            else:
+                med = np.array([], dtype=float)
+                hit = np.array([], dtype=int)
+
+            if len(hit):
+                kidx = int(hit[0])  # same "first retained feature" rule as released code
+                drops.append({
+                    "feature": f, "dropped_due_to": kept[kidx],
+                    "median_train_abs_spearman": float(med[kidx]),
+                    "corr_threshold": float(threshold),
+                })
+                continue
+
+            kept.append(f)
+            for fp in fold_files:
+                key = str(Path(fp))
+                z = block_z[key][:, j:j+1]
+                kept_z[key] = z.copy() if kept_z[key] is None else np.column_stack([kept_z[key], z])
+
+            if max_kept is not None and len(kept) >= int(max_kept):
+                pruned = ranked[ranked["feature"].astype(str).isin(kept)].copy()
+                pruned = pruned.sort_values(
+                    RANK_PRUNE_COLUMNS, ascending=[False] * len(RANK_PRUNE_COLUMNS)
+                ).reset_index(drop=True)
+                pruned["representative_rank"] = np.arange(1, len(pruned) + 1)
+                pruned["representative_selected"] = True
+                return pruned, pd.DataFrame(drops), {
+                    "stopped_early_after_exact_first_n": int(max_kept),
+                    "n_candidates_total": int(len(ranked)),
+                    "n_candidates_scanned": int(start + j + 1),
+                }
+
+    pruned = ranked[ranked["feature"].astype(str).isin(kept)].copy()
+    pruned = pruned.sort_values(
+        RANK_PRUNE_COLUMNS, ascending=[False] * len(RANK_PRUNE_COLUMNS)
+    ).reset_index(drop=True)
+    pruned["representative_rank"] = np.arange(1, len(pruned) + 1)
+    pruned["representative_selected"] = True
+    return pruned, pd.DataFrame(drops), {
+        "stopped_early_after_exact_first_n": None,
+        "n_candidates_total": int(len(ranked)),
+        "n_candidates_scanned": int(len(ranked)),
+    }
+
+print("Fold hives:", TEST_HIVES)
+print("Locked final descriptors:", len(FINAL_FEATURES))
+
+
+# 5. Threshold → stability → downstream performance sensitivity (R1.3 / R2.3).
+def rank_fold_candidates(frame):
+    order = {
+        "abs_delta_min": False, "abs_delta_mean": False,
+        "hive_delta_max": True, "hive_delta_mean": True,
+        "local_screening_margin": False,
+    }
+    available = [c for c in order if c in frame]
+    return (
+        frame.sort_values(available, ascending=[order[c] for c in available]).reset_index(drop=True)
+        if available else frame.reset_index(drop=True)
+    )
+
+def evaluate_one_fold(features, fold_fp, feature_set_name, shifted_y_by_hive=None):
+    features = list(dict.fromkeys(features))
+    test_hive = bc.parse_test_hive_from_filename(fold_fp)
+    if not features:
+        return {"feature_set": feature_set_name, "test_hive": test_hive, "n_features": 0,
+                "macro_f1": np.nan, "absent_f1": np.nan, "present_f1": np.nan,
+                "balanced_accuracy": np.nan, "mcc": np.nan, "pr_auc_absent": np.nan,
+                "threshold": np.nan, "status": "no_features"}
+    df = bc.read_fold_only_needed_columns(fold_fp, features, LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL)
+    split = df[SPLIT_COL].astype(str).str.lower()
+    train = split.str.contains("train")
+    test = split.str.contains("test")
+    if test.sum() == 0:
+        test = df[HIVE_COL].astype(str) == str(test_hive); train = ~test
+    loaded = [f for f in features if f in df]
+    missing = [f for f in features if f not in loaded]
+    if missing:
+        raise AssertionError(
+            f"{feature_set_name} / held-out hive {test_hive}: requested features missing from fold: "
+            + ", ".join(missing[:10])
+        )
+    Xtr = df.loc[train, loaded].replace([np.inf, -np.inf], np.nan).reset_index(drop=True)
+    Xte = df.loc[test, loaded].replace([np.inf, -np.inf], np.nan).reset_index(drop=True)
+    ytr = df.loc[train, LABEL_COL].astype(int).to_numpy()
+    yte = df.loc[test, LABEL_COL].astype(int).to_numpy()
+    gtr = df.loc[train, HIVE_COL].to_numpy()
+    train_label_change_rate = np.nan
+    test_label_change_rate = np.nan
+    if shifted_y_by_hive is not None:
+        train_frame = df.loc[train, [LABEL_COL, HIVE_COL] + ([TIME_COL] if TIME_COL in df else [])].copy()
+        test_frame = df.loc[test, [LABEL_COL, HIVE_COL] + ([TIME_COL] if TIME_COL in df else [])].copy()
+        ytr_original = ytr.copy(); yte_original = yte.copy()
+        ytr = shifted_labels_for_frame(train_frame, shifted_y_by_hive)
+        yte = shifted_labels_for_frame(test_frame, shifted_y_by_hive)
+        train_label_change_rate = float(np.mean(ytr != ytr_original))
+        test_label_change_rate = float(np.mean(yte != yte_original))
+        if int(ytr.sum()) != int(ytr_original.sum()) or int(yte.sum()) != int(yte_original.sum()):
+            raise AssertionError("Circular shift failed to preserve class counts")
+    if len(np.unique(ytr)) < 2 or len(np.unique(yte)) < 2:
+        return {
+            "feature_set": feature_set_name, "test_hive": test_hive, "n_features": len(loaded),
+            "macro_f1": np.nan, "absent_f1": np.nan, "present_f1": np.nan,
+            "balanced_accuracy": np.nan, "mcc": np.nan, "pr_auc_absent": np.nan,
+            "threshold": np.nan, "status": "degenerate_class_distribution",
+            "null_labels_applied_to_test": shifted_y_by_hive is not None,
+            "train_label_change_rate": train_label_change_rate,
+            "test_label_change_rate": test_label_change_rate,
+        }
+    try:
+        best, _ = bc.tune_model_inner_oof(loaded, Xtr, ytr, gtr, "LR", MODEL_CONFIG)
+        if best is None or "oof" not in best:
+            raise RuntimeError("inner OOF tuning returned no valid model")
+        prob = bc.fit_predict_test(loaded, Xtr, ytr, Xte, "LR", best["params"], MODEL_CONFIG)
+        threshold, _ = bc.choose_threshold(
+            ytr, best["oof"], gtr, mode="minimax", threshold_grid=MODEL_CONFIG["THRESHOLD_GRID"]
+        )
+        metric, _ = bc.threshold_metrics(yte, prob, threshold)
+    except Exception as exc:
+        if shifted_y_by_hive is None:
+            raise
+        return {
+            "feature_set": feature_set_name, "test_hive": test_hive, "n_features": len(loaded),
+            "macro_f1": np.nan, "absent_f1": np.nan, "present_f1": np.nan,
+            "balanced_accuracy": np.nan, "mcc": np.nan, "pr_auc_absent": np.nan,
+            "threshold": np.nan, "status": "null_model_failure",
+            "error": repr(exc),
+            "null_labels_applied_to_test": True,
+            "train_label_change_rate": train_label_change_rate,
+            "test_label_change_rate": test_label_change_rate,
+        }
+    return {"feature_set": feature_set_name, "test_hive": test_hive, "n_features": len(loaded),
+            "threshold": threshold, "status": "ok",
+            "null_labels_applied_to_test": shifted_y_by_hive is not None,
+            "train_label_change_rate": train_label_change_rate,
+            "test_label_change_rate": test_label_change_rate, **metric}
+
+def evaluate_fold_specific(stats_by_hive, target_sizes, label, shifted_y_by_hive=None):
+    rows, manifests = [], []
+    for fold_fp in FOLD_FILES:
+        hive = bc.parse_test_hive_from_filename(fold_fp)
+        candidates = rank_fold_candidates(stats_by_hive[hive][stats_by_hive[hive]["strict_pass"]].copy())
+        target = int(target_sizes.get(hive, 0))
+        if candidates.empty or target == 0:
+            selected = []
+        else:
+            corr = bc.compute_median_train_spearman(
+                [fold_fp], candidates["feature"].tolist(), LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL,
+                max_rows_per_fold=None, seed=RANDOM_SEED,
+            )
+            # Reuse lexicographic pruning by adding the expected rank columns.
+            tmp = candidates.copy()
+            tmp["rank_class_effect_worst"] = tmp["abs_delta_min"]
+            tmp["rank_class_effect_mean"] = tmp["abs_delta_mean"]
+            tmp["rank_hive_dependence_worst_negative"] = -tmp["hive_delta_max"]
+            tmp["rank_hive_dependence_mean_negative"] = -tmp["hive_delta_mean"]
+            tmp["rank_margin_worst"] = tmp["local_screening_margin"]
+            selected_df, _ = bc.prune_representatives_lexicographic(tmp, corr, threshold=CORR_THRESHOLD)
+            selected = selected_df["feature"].head(target).tolist()
+        manifests.extend({"analysis": label, "test_hive": hive, "rank": i+1, "feature": f}
+                         for i, f in enumerate(selected))
+        rows.append(evaluate_one_fold(
+            selected, fold_fp, label, shifted_y_by_hive=shifted_y_by_hive
+        ))
+    return pd.DataFrame(rows), pd.DataFrame(manifests)
+
+
+if RUN_THRESHOLD_SENSITIVITY:
+    threshold_rows, threshold_fold_rows, threshold_features, matched_features = [], [], [], []
+    operating_set = set(FINAL_FEATURES)
+
+    if RUN_THRESHOLD_SENSITIVITY:
+        for delta_thr in DELTA_THRESHOLD_GRID:
+            for hive_thr in HIVE_THRESHOLD_GRID:
+                analysis_id = f"delta_{delta_thr:.3f}__hive_{hive_thr:.3f}"
+                stats, atlas_all, preprune, pruned, drops = build_atlas_for_thresholds(delta_thr, hive_thr)
+                features = pruned["feature"].tolist()
+                threshold_features.extend({
+                    "analysis_id": analysis_id, "delta_thr": delta_thr, "hive_thr": hive_thr,
+                    "stage": "post_prune", "rank": i+1, "feature": f,
+                } for i, f in enumerate(features))
+                if features:
+                    metrics, _, _, _ = bc.evaluate_feature_set(
+                        f"atlas_{analysis_id}", features, FOLD_FILES, MODEL_CONFIG,
+                        models_to_run=["LR"], save_predictions=False,
+                    )
+                else:
+                    metrics = pd.DataFrame()
+                target_sizes = {h: len(features) for h in TEST_HIVES}
+                matched, matched_manifest = evaluate_fold_specific(stats, target_sizes, f"matched_{analysis_id}")
+                if not matched_manifest.empty:
+                    matched_features.append(matched_manifest)
+                atlas_summary = summarize_fold_metrics(metrics)
+                matched_summary = summarize_fold_metrics(matched)
+                row = {
+                    "analysis_id": analysis_id, "delta_thr": delta_thr, "hive_thr": hive_thr,
+                    "n_prefiltered_universe": int(atlas_all["available_count"].gt(0).sum()),
+                    "n_4of4_preprune": len(preprune), "n_postprune": len(features),
+                    "jaccard_vs_operating_13": jaccard(features, operating_set),
+                    "operating_retention": len(set(features) & operating_set) / max(1, len(operating_set)),
+                }
+                row.update({f"atlas_{k}": v for k, v in atlas_summary.items()})
+                row.update({f"matched_leakage_free_{k}": v for k, v in matched_summary.items()})
+                if np.isfinite(row.get("atlas_macro_f1", np.nan)) and np.isfinite(row.get("matched_leakage_free_macro_f1", np.nan)):
+                    row["atlas_minus_matched_macro_f1"] = row["atlas_macro_f1"] - row["matched_leakage_free_macro_f1"]
+                threshold_rows.append(row)
+                if not metrics.empty:
+                    m = metrics.copy(); m["analysis_id"] = analysis_id; m["evaluation"] = "global_atlas"
+                    threshold_fold_rows.append(m)
+                if not matched.empty:
+                    m = matched.copy(); m["analysis_id"] = analysis_id; m["evaluation"] = "matched_leakage_free"
+                    threshold_fold_rows.append(m)
+
+    threshold_summary = pd.DataFrame(threshold_rows)
+    threshold_per_fold = pd.concat(threshold_fold_rows, ignore_index=True) if threshold_fold_rows else pd.DataFrame()
+    threshold_feature_manifest = pd.DataFrame(threshold_features)
+    matched_feature_manifest = pd.concat(matched_features, ignore_index=True) if matched_features else pd.DataFrame()
+
+    # Full pairwise atlas-stability matrix across the 3×3 operating neighborhood.
+    threshold_sets = {
+        aid: set(group["feature"].astype(str))
+        for aid, group in threshold_feature_manifest.groupby("analysis_id")
+    } if not threshold_feature_manifest.empty else {}
+    pairwise_jaccard_rows = []
+    for aid_a, set_a in threshold_sets.items():
+        for aid_b, set_b in threshold_sets.items():
+            pairwise_jaccard_rows.append({
+                "analysis_id_a": aid_a, "analysis_id_b": aid_b,
+                "jaccard": jaccard(set_a, set_b),
+            })
+    threshold_pairwise_jaccard = pd.DataFrame(pairwise_jaccard_rows)
+
+    threshold_summary.to_csv(REVIEW_TABLE_DIR / "R2_3_threshold_performance_stability_summary.csv", index=False)
+    threshold_per_fold.to_csv(REVIEW_TABLE_DIR / "R2_3_threshold_performance_per_fold.csv", index=False)
+    threshold_feature_manifest.to_csv(REVIEW_FEATURE_DIR / "R2_3_threshold_feature_manifests.csv", index=False)
+    matched_feature_manifest.to_csv(REVIEW_FEATURE_DIR / "R2_3_matched_leakage_free_feature_manifests.csv", index=False)
+    threshold_pairwise_jaccard.to_csv(REVIEW_TABLE_DIR / "R2_3_threshold_pairwise_jaccard.csv", index=False)
+
+    if not threshold_summary.empty:
+        for value_col, filename, title in [
+            ("n_postprune", "R2_3_threshold_feature_count_heatmap.png", "Post-pruning atlas size"),
+            ("atlas_macro_f1", "R2_3_threshold_macro_f1_heatmap.png", "Global-atlas LR macro-F1"),
+            ("atlas_absent_f1", "R2_3_threshold_absent_f1_heatmap.png", "Global-atlas queen-absent F1"),
+            ("matched_leakage_free_macro_f1", "R2_3_threshold_matched_macro_f1_heatmap.png", "Leakage-free matched LR macro-F1"),
+            ("atlas_minus_matched_macro_f1", "R2_3_threshold_gap_heatmap.png", "Consensus-discovery gap"),
+            ("jaccard_vs_operating_13", "R2_3_threshold_jaccard_heatmap.png", "Jaccard vs operating atlas"),
+        ]:
+            if value_col not in threshold_summary:
+                continue
+            pivot = threshold_summary.pivot(index="hive_thr", columns="delta_thr", values=value_col)
+            fig, ax = plt.subplots(figsize=(6.4, 4.5))
+            im = ax.imshow(pivot.values, aspect="auto", cmap="viridis")
+            ax.set_xticks(range(len(pivot.columns)), [f"{x:.3f}" for x in pivot.columns])
+            ax.set_yticks(range(len(pivot.index)), [f"{x:.3f}" for x in pivot.index])
+            ax.set_xlabel("Class-effect threshold |δ|"); ax.set_ylabel("Hive-effect ceiling |δ|")
+            ax.set_title(title); fig.colorbar(im, ax=ax)
+            for i in range(pivot.shape[0]):
+                for j in range(pivot.shape[1]):
+                    val = pivot.iloc[i, j]
+                    ax.text(j, i, "NA" if pd.isna(val) else f"{val:.3f}", ha="center", va="center", color="white")
+            fig.tight_layout(); fig.savefig(REVIEW_FIG_DIR / filename, dpi=220); plt.close(fig)
+    display(threshold_summary)
+
+
+else:
+    # Extension-only path: never recompute or overwrite R2.3.
+    threshold_summary = read_existing_csv(
+        REVIEW_TABLE_DIR / "R2_3_threshold_performance_stability_summary.csv",
+        "R2.3 threshold performance/stability summary",
+    )
+    threshold_per_fold = read_existing_csv(
+        REVIEW_TABLE_DIR / "R2_3_threshold_performance_per_fold.csv",
+        "R2.3 per-fold performance",
+    )
+    threshold_feature_manifest = read_existing_csv(
+        REVIEW_FEATURE_DIR / "R2_3_threshold_feature_manifests.csv",
+        "R2.3 threshold feature manifests",
+    )
+    matched_feature_manifest = read_existing_csv(
+        REVIEW_FEATURE_DIR / "R2_3_matched_leakage_free_feature_manifests.csv",
+        "R2.3 matched leakage-free feature manifests",
+    )
+    threshold_pairwise_jaccard = read_existing_csv(
+        REVIEW_TABLE_DIR / "R2_3_threshold_pairwise_jaccard.csv",
+        "R2.3 pairwise Jaccard table",
+    )
+    print(f"[READ-ONLY] Reused existing R2.3 outputs ({len(threshold_summary)} threshold configurations).")
+
+
+# 6. Post-selection temporal-dependence sensitivity for the 13 consensus descriptors (R2.4).
+def cliffs_delta(x0, x1):
+    x0 = np.asarray(x0, dtype=float); x1 = np.asarray(x1, dtype=float)
+    x0 = x0[np.isfinite(x0)]; x1 = x1[np.isfinite(x1)]
+    if len(x0) == 0 or len(x1) == 0:
+        return np.nan
+    u = mannwhitneyu(x1, x0, alternative="two-sided", method="auto").statistic
+    return float(2.0 * u / (len(x1) * len(x0)) - 1.0)
+
+def _circular_time_displacement_hours(frame, shift):
+    """Shortest-arc temporal displacement for ``np.roll(labels, shift)``.
+
+    Datetime arithmetic is performed through Timedelta.total_seconds(), rather than
+    integer datetime storage units. This is robust to datetime64[ns]/[us]/[ms]
+    resolution differences in parquet/pandas backends.
+    """
+    if TIME_COL not in frame:
+        return np.nan, np.nan
+    dt = pd.to_datetime(frame[TIME_COL], errors="coerce")
+    if dt.isna().any() or len(dt) < 2:
+        return np.nan, np.nan
+
+    # Express all timestamps as elapsed hours from the first timestamp. This avoids
+    # assumptions about the internal integer unit of the datetime dtype.
+    origin = dt.min()
+    t = (dt - origin).dt.total_seconds().to_numpy(dtype=float) / 3600.0
+
+    diffs = np.diff(np.sort(t))
+    diffs = diffs[np.isfinite(diffs) & (diffs > 0)]
+    if not len(diffs):
+        return np.nan, np.nan
+
+    cadence = float(np.median(diffs))
+    period = float(np.max(t) - np.min(t) + cadence)
+
+    dest = np.arange(len(t))
+    src = (dest - int(shift)) % len(t)
+    raw = np.abs(t[dest] - t[src])
+    circular = np.minimum(raw, np.maximum(0.0, period - raw))
+    return float(np.nanmin(circular)), float(np.nanmedian(circular))
+
+def allowed_circular_shifts(frame):
+    """Return the complete nonzero, label-changing circular-shift space.
+
+    The frame is sorted by timestamp before constructing the null. A circular rotation
+    preserves the exact class count and the complete circular serial/run structure of
+    the observed queen-state sequence. We intentionally do NOT impose an arbitrary
+    minimum-hour displacement: conditioning the permutation space on such a cutoff is
+    unnecessary for a circular randomization test and can make a valid null impossible
+    under irregular sampling.
+
+    Offsets that reproduce the original label vector exactly are excluded because they
+    do not randomize the feature-label alignment. Realized temporal displacement and
+    label-change rate are retained as diagnostics for every eligible shift.
+    """
+    frame = frame.copy().reset_index(drop=True)
+    n = len(frame)
+    if n < 2:
+        return np.array([], dtype=int), {
+            "method": "insufficient_rows",
+            "median_cadence_hours": np.nan,
+            "minimum_shift_rows_used": 0,
+            "fallback_used": True,
+            "shift_meta": {},
+        }
+
+    if TIME_COL in frame:
+        frame[TIME_COL] = pd.to_datetime(frame[TIME_COL], errors="coerce")
+        frame = frame.sort_values(TIME_COL, kind="stable").reset_index(drop=True)
+
+    y = frame[LABEL_COL].astype(int).to_numpy() if LABEL_COL in frame else None
+    candidates = np.arange(1, n, dtype=int)
+
+    # Exclude only rotations that leave the label assignment unchanged.
+    if y is not None:
+        candidates = np.asarray(
+            [k for k in candidates if np.any(y != np.roll(y, int(k)))],
+            dtype=int,
+        )
+
+    if not len(candidates):
+        return np.array([], dtype=int), {
+            "method": "no_nonidentity_label_changing_circular_shift",
+            "median_cadence_hours": np.nan,
+            "minimum_shift_rows_used": 0,
+            "fallback_used": True,
+            "shift_meta": {},
+        }
+
+    shift_meta = {}
+    complete_time = (
+        TIME_COL in frame
+        and pd.to_datetime(frame[TIME_COL], errors="coerce").notna().all()
+    )
+
+    cadence = np.nan
+    if complete_time:
+        dt = pd.to_datetime(frame[TIME_COL], errors="coerce")
+        diffs = dt.diff().dt.total_seconds().div(3600).to_numpy(dtype=float)
+        diffs = diffs[np.isfinite(diffs) & (diffs > 0)]
+        cadence = float(np.median(diffs)) if len(diffs) else np.nan
+
+    for k in candidates:
+        if complete_time:
+            min_h, med_h = _circular_time_displacement_hours(frame, int(k))
+        else:
+            min_h, med_h = np.nan, np.nan
+        shift_meta[int(k)] = {
+            "min_realized_hours": min_h,
+            "median_realized_hours": med_h,
+            "label_change_rate": (
+                float(np.mean(y != np.roll(y, int(k)))) if y is not None else np.nan
+            ),
+        }
+
+    min_rows = int(np.min(np.minimum(candidates, n - candidates)))
+    return np.asarray(candidates, dtype=int), {
+        "method": "all_nonzero_label_changing_time_ordered_circular_offsets",
+        "median_cadence_hours": cadence,
+        "minimum_shift_rows_used": min_rows,
+        "fallback_used": False,
+        "shift_meta": shift_meta,
+    }
+
+def generate_unique_shift_plans(shift_space, n_plans, seed):
+    """Deterministically sample unique multi-hive shift combinations."""
+    n_plans = int(n_plans)
+    counts = [len(v["shifts"]) if isinstance(v, dict) else len(v) for v in shift_space.values()]
+    if not counts or any(c == 0 for c in counts):
+        raise RuntimeError("At least one hive has no valid circular shift.")
+    possible = int(np.prod(np.asarray(counts, dtype=object)))
+    if possible < n_plans:
+        raise RuntimeError(f"Only {possible} unique joint shift plans exist; requested {n_plans}.")
+    rng = np.random.default_rng(int(seed))
+    plans, seen = {}, set()
+    attempts = 0
+    max_attempts = max(10000, n_plans * 1000)
+    hives = sorted(shift_space)
+    while len(plans) < n_plans and attempts < max_attempts:
+        plan = {}
+        for h in hives:
+            d = shift_space[h]
+            shifts = d["shifts"] if isinstance(d, dict) else d
+            plan[h] = int(rng.choice(shifts))
+        key = tuple(plan[h] for h in hives)
+        if key not in seen:
+            seen.add(key); plans[len(plans)] = plan
+        attempts += 1
+    if len(plans) != n_plans:
+        raise RuntimeError(f"Could generate only {len(plans)} unique shift plans after {attempts} attempts.")
+    return plans
+
+def canonical_hive_frames(features):
+    frames = {}
+    for fold_fp in FOLD_FILES:
+        hive = bc.parse_test_hive_from_filename(fold_fp)
+        df = bc.read_fold_only_needed_columns(fold_fp, features, LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL)
+        split = df[SPLIT_COL].astype(str).str.lower()
+        test = split.str.contains("test")
+        if test.sum() == 0:
+            test = df[HIVE_COL].astype(str) == str(hive)
+        frame = df.loc[test, [LABEL_COL, HIVE_COL] + ([TIME_COL] if TIME_COL in df else []) + features].copy()
+        if TIME_COL in frame:
+            frame[TIME_COL] = pd.to_datetime(frame[TIME_COL], errors="coerce")
+            frame = frame.sort_values(TIME_COL, kind="stable")
+        frames[hive] = frame.reset_index(drop=True)
+    return frames
+
+def empirical_plus_one(values, observed):
+    values = np.asarray(values, dtype=float)
+    values = values[np.isfinite(values)]
+    return (
+        float((1 + np.sum(values >= float(observed))) / (len(values) + 1)),
+        int(len(values)),
+    ) if len(values) else (np.nan, 0)
+
+
+if RUN_TEMPORAL_DESCRIPTOR_SENSITIVITY:
+    temporal_rows, temporal_null_rows, shift_design_rows = [], [], []
+    if RUN_TEMPORAL_DESCRIPTOR_SENSITIVITY:
+        hive_frames = canonical_hive_frames(FINAL_FEATURES)
+        shift_space = {}
+        for hive, frame in hive_frames.items():
+            shifts, design = allowed_circular_shifts(frame)
+            shift_space[hive] = {"shifts": shifts, **design}
+            allowed_meta = [design["shift_meta"][int(k)] for k in shifts]
+            shift_design_rows.append({
+                "hive": hive, "n_rows": len(frame),
+                "shift_selection_method": design["method"],
+                "median_recording_cadence_hours": design["median_cadence_hours"],
+                "shift_policy": CIRCULAR_SHIFT_POLICY,
+                "minimum_shift_rows_used": design["minimum_shift_rows_used"],
+                "n_allowed_circular_shifts": len(shifts),
+                "minimum_realized_hours_across_allowed": (
+                    float(np.nanmin([m["min_realized_hours"] for m in allowed_meta]))
+                    if allowed_meta and np.isfinite([m["min_realized_hours"] for m in allowed_meta]).any()
+                    else np.nan
+                ),
+                "minimum_median_realized_hours_across_allowed": (
+                    float(np.nanmin([m["median_realized_hours"] for m in allowed_meta]))
+                    if allowed_meta and np.isfinite([m["median_realized_hours"] for m in allowed_meta]).any()
+                    else np.nan
+                ),
+                "fallback_used": bool(design["fallback_used"]),
+                "preserves_class_balance": True,
+                "preserves_ordered_sequence_and_observation_count_run_lengths_circularly": True,
+                "label_acf_used_to_choose_shift": False,
+            })
+
+        if any(bool(d["fallback_used"]) or len(d["shifts"]) == 0 for d in shift_space.values()):
+            pd.DataFrame(shift_design_rows).to_csv(
+                REVIEW_TABLE_DIR / "R2_4_temporal_shift_design.csv", index=False
+            )
+            raise AssertionError(
+                "At least one hive has no valid nonzero label-changing circular shift. "
+                "The temporal null cannot be constructed for that hive."
+            )
+
+        # Every eligible shift must actually alter at least one label assignment.
+        for hive, design in shift_space.items():
+            rates = [
+                design["shift_meta"][int(k)]["label_change_rate"]
+                for k in design["shifts"]
+            ]
+            if not rates or not np.all(np.asarray(rates, dtype=float) > 0):
+                raise AssertionError(
+                    f"R2.4 circular-shift space for Hive {hive} contains an identity-equivalent shift."
+                )
+
+        temporal_shift_plans = generate_unique_shift_plans(
+            shift_space, N_TEMPORAL_SHIFTS, RANDOM_SEED + 2404
+        )
+
+        observed_by_feature = {}
+        for feature in FINAL_FEATURES:
+            by_hive = {}
+            for hive, frame in hive_frames.items():
+                y = frame[LABEL_COL].to_numpy(dtype=int)
+                x = pd.to_numeric(frame[feature], errors="coerce").to_numpy(dtype=float)
+                by_hive[hive] = cliffs_delta(x[y == 0], x[y == 1])
+            observed_by_feature[feature] = by_hive
+
+        null_worst = {feature: [] for feature in FINAL_FEATURES}
+        null_hive = {(feature, hive): [] for feature in FINAL_FEATURES for hive in hive_frames}
+        for rep, rep_shifts in temporal_shift_plans.items():
+            for hive, shift in rep_shifts.items():
+                design = shift_space[hive]
+                smeta = design["shift_meta"][int(shift)]
+                temporal_null_rows.append({
+                    "replicate": rep, "hive": hive, "shift_rows": shift,
+                    "min_realized_temporal_displacement_hours": smeta["min_realized_hours"],
+                    "median_realized_temporal_displacement_hours": smeta["median_realized_hours"],
+                    "label_change_rate": smeta["label_change_rate"],
+                })
+            for feature in FINAL_FEATURES:
+                deltas = []
+                for hive, frame in hive_frames.items():
+                    y_shift = np.roll(frame[LABEL_COL].to_numpy(dtype=int), rep_shifts[hive])
+                    x = pd.to_numeric(frame[feature], errors="coerce").to_numpy(dtype=float)
+                    d = abs(cliffs_delta(x[y_shift == 0], x[y_shift == 1]))
+                    null_hive[(feature, hive)].append(d); deltas.append(d)
+                finite = np.asarray(deltas, dtype=float)
+                finite = finite[np.isfinite(finite)]
+                null_worst[feature].append(float(np.min(finite)) if len(finite) else np.nan)
+
+        for feature in FINAL_FEATURES:
+            observed_abs = {h: abs(d) for h, d in observed_by_feature[feature].items()}
+            finite_obs = np.asarray(list(observed_abs.values()), dtype=float)
+            finite_obs = finite_obs[np.isfinite(finite_obs)]
+            observed_worst = float(np.min(finite_obs)) if len(finite_obs) else np.nan
+            p_worst, n_valid = empirical_plus_one(null_worst[feature], observed_worst)
+            temporal_rows.append({
+                "feature": feature, "scope": "worst_hive", "hive": "all",
+                "observed_abs_delta": observed_worst, "empirical_p": p_worst,
+                "null_median_abs_delta": float(np.nanmedian(null_worst[feature])),
+                "n_requested_shifts": N_TEMPORAL_SHIFTS, "n_valid_null_values": n_valid,
+            })
+            for hive, obs in observed_abs.items():
+                null = np.asarray(null_hive[(feature, hive)], dtype=float)
+                p, n_valid = empirical_plus_one(null, obs)
+                temporal_rows.append({
+                    "feature": feature, "scope": "per_hive", "hive": hive,
+                    "observed_abs_delta": obs, "empirical_p": p,
+                    "null_median_abs_delta": float(np.nanmedian(null)),
+                    "n_requested_shifts": N_TEMPORAL_SHIFTS, "n_valid_null_values": n_valid,
+                })
+
+    temporal_results = pd.DataFrame(temporal_rows)
+    if not temporal_results.empty:
+        # Global BH is provided for completeness; the primary family-wise reports are
+        # the 13 worst-hive tests and the 13 descriptor tests within each individual hive.
+        temporal_results["empirical_q_bh_all_tests"] = bh_qvalues(temporal_results["empirical_p"])
+        temporal_results["empirical_q_bh_within_test_family"] = np.nan
+        worst_idx = temporal_results.index[temporal_results["scope"].eq("worst_hive")]
+        temporal_results.loc[worst_idx, "empirical_q_bh_within_test_family"] = bh_qvalues(
+            temporal_results.loc[worst_idx, "empirical_p"]
+        )
+        for hive, idx in temporal_results[temporal_results["scope"].eq("per_hive")].groupby("hive").groups.items():
+            temporal_results.loc[idx, "empirical_q_bh_within_test_family"] = bh_qvalues(
+                temporal_results.loc[idx, "empirical_p"]
+            )
+
+    temporal_results.to_csv(REVIEW_TABLE_DIR / "R2_4_temporal_circular_shift_significance.csv", index=False)
+    pd.DataFrame(shift_design_rows).to_csv(REVIEW_TABLE_DIR / "R2_4_temporal_shift_design.csv", index=False)
+    pd.DataFrame(temporal_null_rows).to_csv(REVIEW_CKPT_DIR / "R2_4_temporal_shift_manifest.csv", index=False)
+
+    if not temporal_results.empty:
+        plot = temporal_results[temporal_results["scope"] == "worst_hive"].sort_values("observed_abs_delta")
+        fig, ax = plt.subplots(figsize=(8, 6))
+        ax.scatter(plot["null_median_abs_delta"], range(len(plot)), label="circular-null median", marker="o")
+        ax.scatter(plot["observed_abs_delta"], range(len(plot)), label="observed worst hive", marker="D")
+        ax.set_yticks(range(len(plot)), plot["feature"]); ax.set_xlabel("absolute Cliff's delta")
+        ax.set_title("Post-selection temporal-dependence sensitivity"); ax.legend(); fig.tight_layout()
+        fig.savefig(REVIEW_FIG_DIR / "R2_4_temporal_circular_shift_effects.png", dpi=220, bbox_inches="tight")
+        plt.close(fig)
+    display(
+        temporal_results[temporal_results.get("scope", pd.Series(dtype=str)).eq("worst_hive")]
+        if not temporal_results.empty else temporal_results
+    )
+
+
+else:
+    # Extension-only path: keep circular-shift helper functions, reuse prior R2.4 evidence.
+    temporal_results = read_existing_csv(
+        REVIEW_TABLE_DIR / "R2_4_temporal_circular_shift_significance.csv",
+        "R2.4 temporal circular-shift significance",
+    )
+    temporal_shift_design_existing = read_existing_csv(
+        REVIEW_TABLE_DIR / "R2_4_temporal_shift_design.csv",
+        "R2.4 temporal shift design",
+    )
+    temporal_shift_manifest_existing = read_existing_csv(
+        REVIEW_CKPT_DIR / "R2_4_temporal_shift_manifest.csv",
+        "R2.4 temporal shift manifest",
+    )
+    print(f"[READ-ONLY] Reused existing R2.4 outputs ({len(temporal_results)} tests).")
+
+
+if RUN_COMPONENT_ABLATIONS:
+    # 7. Component ablations with the same LR/LOHO protocol (R1.8).
+    ablation_rows, ablation_features = [], []
+
+    def eval_global_variant(name, features, note):
+        features = list(dict.fromkeys(features))
+        if features:
+            metrics, _, _, _ = bc.evaluate_feature_set(name, features, FOLD_FILES, MODEL_CONFIG,
+                                                        models_to_run=["LR"], save_predictions=False)
+        else:
+            metrics = pd.DataFrame()
+        summary = summarize_fold_metrics(metrics)
+        ablation_rows.append({"ablation": name, "n_features": len(features), "note": note, **summary})
+        ablation_features.extend({"ablation": name, "rank": i+1, "feature": f} for i, f in enumerate(features))
+
+    if RUN_COMPONENT_ABLATIONS:
+        op_stats, op_all, op_pre, op_pruned, op_drops = build_atlas_for_thresholds(
+            DELTA_THR, HIVE_DELTA_MAX_MAX
+        )
+        eval_global_variant(
+            "full_pipeline_operating",
+            FINAL_FEATURES,
+            "Locked 13-descriptor operating atlas after 4/4 consensus and correlation pruning",
+        )
+
+        # ------------------------------------------------------------------
+        # Proxy removal of cross-record temporal operators.
+        # IMPORTANT: do NOT remove 'deseas' here. The reviewer listed causal
+        # temporal indicators and deseasonalization as separate components.
+        # This remains a proxy subset ablation because upstream features are
+        # not regenerated from raw/base trajectories.
+        # ------------------------------------------------------------------
+        temporal_operator_pattern = (
+            r"rolling|macd|rsi|zscore|z_score|lag|ewm|ema|"
+            r"(?:^|_)rv(?:$|_)|rolling_volatility|local_z"
+        )
+        no_temporal_filter = lambda d: d[
+            ~d["feature"].str.lower().str.contains(temporal_operator_pattern, regex=True, na=False)
+        ]
+        _, _, no_temporal_pre, no_temporal_pruned, _ = build_atlas_for_thresholds(
+            DELTA_THR, HIVE_DELTA_MAX_MAX, candidate_filter=no_temporal_filter
+        )
+        eval_global_variant(
+            "proxy_no_cross_record_temporal_indicators",
+            no_temporal_pruned["feature"].head(len(FINAL_FEATURES)).tolist(),
+            (
+                "Proxy subset ablation: removes MACD/RSI/Z-score/RV/lag/EWM/EMA/rolling "
+                "operators while allowing deseasonalized non-temporal descriptors to remain; "
+                "upstream feature generation is not rebuilt; LR set size capped at 13 after pruning"
+            ),
+        )
+
+        # ------------------------------------------------------------------
+        # Proxy deseasonalization removal, kept separate from temporal operators.
+        # ------------------------------------------------------------------
+        no_deseas_filter = lambda d: d[
+            ~d["feature"].str.lower().str.contains("deseas", regex=False, na=False)
+        ]
+        _, _, no_deseas_pre, no_deseas_pruned, _ = build_atlas_for_thresholds(
+            DELTA_THR, HIVE_DELTA_MAX_MAX, candidate_filter=no_deseas_filter
+        )
+        eval_global_variant(
+            "proxy_no_deseasonalization",
+            no_deseas_pruned["feature"].head(len(FINAL_FEATURES)).tolist(),
+            (
+                "Proxy subset ablation: excludes descriptors carrying the deseas token; "
+                "upstream climatology/feature generation is not rebuilt; LR set size capped "
+                "at 13 after pruning"
+            ),
+        )
+
+        # ------------------------------------------------------------------
+        # Hive-invariance ablation.
+        # Exact order: disable hive ceiling -> 4/4 consensus -> rank-ordered Spearman
+        # pruning -> retain the first 13 representatives. We use a memory-safe greedy
+        # implementation that is mathematically equivalent to the released dense method.
+        # ------------------------------------------------------------------
+        # First validate the streaming implementation against the released dense method
+        # on the manageable operating 4/4 pool.
+        dense_op_corr = bc.compute_median_train_spearman(
+            FOLD_FILES, op_pre["feature"].tolist(), LABEL_COL, HIVE_COL,
+            SPLIT_COL, TIME_COL, max_rows_per_fold=None, seed=RANDOM_SEED,
+        ) if len(op_pre) else pd.DataFrame()
+        dense_op_pruned, _ = (
+            bc.prune_representatives_lexicographic(op_pre, dense_op_corr, threshold=CORR_THRESHOLD)
+            if len(op_pre) else (op_pre.copy(), pd.DataFrame())
+        )
+        stream_op_pruned, _, stream_validation_meta = greedy_median_spearman_prune_streaming(
+            op_pre, FOLD_FILES, threshold=CORR_THRESHOLD,
+            block_size=STREAMING_CORR_BLOCK_SIZE, max_kept=None,
+        ) if len(op_pre) else (op_pre.copy(), pd.DataFrame(), {})
+        dense_features = dense_op_pruned["feature"].astype(str).tolist()
+        stream_features = stream_op_pruned["feature"].astype(str).tolist()
+        streaming_equivalent = dense_features == stream_features
+        pd.DataFrame([{
+            "operating_preprune_n": len(op_pre),
+            "dense_postprune_n": len(dense_features),
+            "streaming_postprune_n": len(stream_features),
+            "identical_ranked_feature_list": streaming_equivalent,
+            "dense_features": "|".join(dense_features),
+            "streaming_features": "|".join(stream_features),
+        }]).to_csv(REVIEW_TABLE_DIR / "R1_8_streaming_pruning_equivalence_audit.csv", index=False)
+        if not streaming_equivalent:
+            raise AssertionError(
+                "Memory-safe Spearman pruning did not reproduce the released dense pruning "
+                "on the operating atlas; aborting the no-hive-invariance ablation."
+            )
+
+        no_hive_stats = read_rawscreen_stats(
+            DELTA_THR, 1.0, enforce_hive_invariance=False
+        )
+        no_hive_all = bc.build_consensus_table_fast(
+            no_hive_stats, consensus_required_folds=CONSENSUS_REQUIRED_FOLDS
+        )
+        no_hive_pre = no_hive_all[no_hive_all["main_4of4_consensus"]].copy()
+
+        # Remove hive-effect information from the pruning/ranking order as well as from
+        # pass/fail. Otherwise a nominal "no hive ceiling" ablation would still favor
+        # hive-invariant descriptors through the lexicographic rank.
+        no_hive_pre["rank_hive_dependence_worst_negative"] = 0.0
+        no_hive_pre["rank_hive_dependence_mean_negative"] = 0.0
+        no_hive_pre["rank_margin_worst"] = 0.0
+
+        no_hive_top13, no_hive_drops_scanned, no_hive_meta = greedy_median_spearman_prune_streaming(
+            no_hive_pre, FOLD_FILES, threshold=CORR_THRESHOLD,
+            block_size=STREAMING_CORR_BLOCK_SIZE, max_kept=len(FINAL_FEATURES),
+        ) if len(no_hive_pre) else (no_hive_pre.copy(), pd.DataFrame(), {
+            "n_candidates_total": 0, "n_candidates_scanned": 0,
+            "stopped_early_after_exact_first_n": len(FINAL_FEATURES),
+        })
+        eval_global_variant(
+            "no_hive_invariance_exact_postprune_top13",
+            no_hive_top13["feature"].tolist(),
+            (
+                f"Hive-effect pass/fail and hive-dependent ranking terms disabled; n={len(no_hive_pre)} descriptors survived "
+                "4/4 consensus. Exact rank-ordered median-Spearman pruning was streamed until "
+                f"the first {len(no_hive_top13)} retained representatives were known. Because "
+                "the greedy rule never replaces earlier representatives, later candidates cannot "
+                "alter this exact size-matched set."
+            ),
+        )
+        ablation_rows.append({
+            "ablation": "no_hive_invariance_candidate_audit",
+            "n_features": len(no_hive_top13),
+            "candidate_count_preprune": len(no_hive_pre),
+            "candidates_scanned_until_exact_top13_known": no_hive_meta.get("n_candidates_scanned"),
+            "candidate_count_total": no_hive_meta.get("n_candidates_total"),
+            "full_postprune_count_required_for_inference": False,
+            "status": "completed_exact_top13",
+            "note": (
+                "Exact size-matched no-hive-invariance ablation completed with memory-safe "
+                "rank-ordered pruning; a full post-pruning count is not an inferential target."
+            ),
+            **{k: np.nan for k in ["macro_f1", "absent_f1", "present_f1",
+                                  "balanced_accuracy", "mcc", "pr_auc_absent"]},
+        })
+        no_hive_drops_scanned.to_csv(
+            REVIEW_TABLE_DIR / "R1_8_no_hive_invariance_streaming_drops_scanned.csv", index=False
+        )
+
+        # ------------------------------------------------------------------
+        # Correlation-pruning ablation.
+        # (A) True component removal: evaluate ALL pre-pruning 4/4 descriptors.
+        # (B) Size-matched sensitivity: top 13 unpruned descriptors.
+        # ------------------------------------------------------------------
+        eval_global_variant(
+            "no_correlation_pruning_full_preprune",
+            op_pre["feature"].tolist(),
+            (
+                f"True pruning-component ablation: all {len(op_pre)} 4/4 descriptors before "
+                f"correlation pruning are supplied to LR (operating pruned atlas has "
+                f"{len(FINAL_FEATURES)} descriptors)"
+            ),
+        )
+        eval_global_variant(
+            "no_correlation_pruning_size_matched",
+            op_pre["feature"].head(len(FINAL_FEATURES)).tolist(),
+            (
+                "Secondary size-matched sensitivity: top unpruned 4/4 descriptors are capped "
+                "at 13 so dimensionality is held constant while the representative-pruning "
+                "choice is removed"
+            ),
+        )
+
+        # Consensus construction ablation / primary leakage-free deployment comparator.
+        matched_metrics, matched_manifest = evaluate_fold_specific(
+            op_stats, {h: len(FINAL_FEATURES) for h in TEST_HIVES},
+            "independent_per_fold_selection"
+        )
+        matched_summary = summarize_fold_metrics(matched_metrics)
+        ablation_rows.append({
+            "ablation": "independent_per_fold_selection",
+            "n_features": float(matched_metrics["n_features"].mean()),
+            "note": (
+                "Consensus-construction ablation / deployment-oriented comparator: strict "
+                "selection is performed independently inside each outer-training fold, followed "
+                "by train-only correlation pruning and size cap 13"
+            ),
+            **matched_summary,
+        })
+        if not matched_manifest.empty:
+            ablation_features.extend(
+                matched_manifest[["analysis", "rank", "feature"]]
+                .rename(columns={"analysis": "ablation"})
+                .to_dict("records")
+            )
+
+        # Add count audit fields for proxy component analyses without pretending that
+        # feature-subset removal is a regenerated upstream pipeline.
+        for row in ablation_rows:
+            if row["ablation"] == "proxy_no_cross_record_temporal_indicators":
+                row["candidate_count_preprune"] = len(no_temporal_pre)
+                row["candidate_count_postprune"] = len(no_temporal_pruned)
+            elif row["ablation"] == "proxy_no_deseasonalization":
+                row["candidate_count_preprune"] = len(no_deseas_pre)
+                row["candidate_count_postprune"] = len(no_deseas_pruned)
+            elif row["ablation"] == "full_pipeline_operating":
+                row["candidate_count_preprune"] = len(op_pre)
+                row["candidate_count_postprune"] = len(op_pruned)
+
+    ablation_summary = pd.DataFrame(ablation_rows)
+    ablation_manifest = pd.DataFrame(ablation_features)
+    ablation_summary.to_csv(REVIEW_TABLE_DIR / "R1_8_component_ablation_summary.csv", index=False)
+    ablation_manifest.to_csv(REVIEW_FEATURE_DIR / "R1_8_component_ablation_features.csv", index=False)
+    display(ablation_summary)
+
+
+else:
+    # Extension-only path: do not recompute or overwrite R1.8.
+    ablation_summary = read_existing_csv(
+        REVIEW_TABLE_DIR / "R1_8_component_ablation_summary.csv",
+        "R1.8 component ablation summary",
+    )
+    ablation_manifest = read_existing_csv(
+        REVIEW_FEATURE_DIR / "R1_8_component_ablation_features.csv",
+        "R1.8 component ablation feature manifest",
+    )
+    require_existing_output(
+        REVIEW_TABLE_DIR / "R1_8_streaming_pruning_equivalence_audit.csv",
+        "R1.8 streaming-pruning equivalence audit",
+    )
+    print(f"[READ-ONLY] Reused existing R1.8 outputs ({len(ablation_summary)} ablation rows).")
+
+
+if RUN_ENVIRONMENTAL_AUDIT:
+    # 8. Environmental/seasonal support audit and descriptive stratification (R1.4).
+    if RUN_ENVIRONMENTAL_AUDIT:
+        import fastparquet
+        # Token-level matching prevents "temp" from matching "temporal", "tempo", etc.
+        ENV_METADATA_TOKENS = {
+            "temp", "temperature", "humidity", "weather", "wind", "gust", "rain",
+            "precip", "precipitation", "pressure", "ambient", "noise", "device",
+            "sensor", "apiary", "location", "latitude", "longitude",
+        }
+        ENGINEERED_NAME_TOKENS = {
+            "pcen", "logmel", "mfcc", "delta", "delta2", "macd", "rsi", "rolling",
+            "lag", "zscore", "ewm", "ema", "deseas", "centroid", "bandwidth",
+            "flatness", "rolloff", "contrast", "spectral", "entropy", "kurtosis",
+            "skew", "autocorr",
+        }
+        META_EXCLUDE = {LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL}
+
+        known_engineered_features = set(FINAL_FEATURES)
+        for raw in _RAWSCREEN_MEMORY.values():
+            if "feature" in raw:
+                known_engineered_features.update(raw["feature"].astype(str).tolist())
+
+        def normalized_name_tokens(name):
+            # Handles snake_case, hyphens, spaces, punctuation, and basic camelCase boundaries.
+            s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(name))
+            return [t for t in re.sub(r"[^a-zA-Z0-9]+", " ", s).lower().split() if t]
+
+        def environmental_metadata_match(name):
+            if name in META_EXCLUDE or str(name) in known_engineered_features:
+                return None
+            tokens = set(normalized_name_tokens(name))
+            if tokens & ENGINEERED_NAME_TOKENS:
+                return None
+            hits = sorted(tokens & ENV_METADATA_TOKENS)
+            return hits[0] if hits else None
+
+        schema_rows, coverage_rows, skipped_strata_rows = [], [], []
+        canonical_env_frames = []
+
+        for fold_fp in FOLD_FILES:
+            hive = bc.parse_test_hive_from_filename(fold_fp)
+
+            # These fold files have an extremely wide schema (~443k columns).
+            # PyArrow may exceed its Thrift metadata limit, so use fastparquet
+            # as a schema fallback.
+            try:
+                names = pq.read_schema(fold_fp).names
+            except Exception as e:
+                print(
+                    f"pyarrow schema read failed for {Path(fold_fp).name}: "
+                    f"{type(e).__name__}: {e}"
+                )
+                names = list(fastparquet.ParquetFile(fold_fp).columns)
+                print(f"Loaded schema with fastparquet: {len(names):,} columns")
+
+            env_matches = {c: environmental_metadata_match(c) for c in names}
+            env_cols = [c for c, token in env_matches.items() if token is not None]
+
+            # Guard against accidentally matching the engineered feature universe.
+            if len(env_cols) > 100:
+                raise RuntimeError(
+                    f"Environmental matcher found {len(env_cols)} columns in {Path(fold_fp).name}. "
+                    "This is implausibly large for contextual metadata; matcher audit required."
+                )
+            for col in env_cols:
+                schema_rows.append({
+                    "test_hive": hive, "column": col, "matched_token": env_matches[col],
+                    "match_rule": "token-level metadata match; engineered feature names excluded",
+                })
+
+            cols = [c for c in [LABEL_COL, HIVE_COL, SPLIT_COL, TIME_COL] + env_cols if c in names]
+            try:
+                frame = pd.read_parquet(
+                    fold_fp,
+                    columns=cols,
+                    engine="pyarrow",
+                )
+            except Exception as e:
+                print(
+                    f"pyarrow column read failed for {Path(fold_fp).name}: "
+                    f"{type(e).__name__}: {e}"
+                )
+                frame = pd.read_parquet(
+                    fold_fp,
+                    columns=cols,
+                    engine="fastparquet",
+                )
+                print(
+                    f"Loaded environmental metadata with fastparquet: "
+                    f"{frame.shape}"
+                )
+            split = frame[SPLIT_COL].astype(str).str.lower()
+            test = split.str.contains("test")
+            if test.sum() == 0:
+                test = frame[HIVE_COL].astype(str) == str(hive)
+            frame = frame.loc[test].copy()
+            frame["test_hive"] = hive
+            frame["row_index"] = frame.index
+            if TIME_COL in frame:
+                frame[TIME_COL] = pd.to_datetime(frame[TIME_COL], errors="coerce")
+                coverage_rows.append({
+                    "test_hive": hive, "n_rows": len(frame), "start": frame[TIME_COL].min(),
+                    "end": frame[TIME_COL].max(),
+                    "duration_days": (
+                        (frame[TIME_COL].max() - frame[TIME_COL].min()).total_seconds() / 86400
+                        if frame[TIME_COL].notna().any() else np.nan
+                    ),
+                    "n_months": frame[TIME_COL].dt.to_period("M").nunique(),
+                    "months": ",".join(sorted(frame[TIME_COL].dropna().dt.strftime("%Y-%m").unique())),
+                })
+            canonical_env_frames.append(frame)
+
+        env_schema = pd.DataFrame(schema_rows)
+        temporal_coverage = pd.DataFrame(coverage_rows)
+        env_schema.to_csv(REVIEW_TABLE_DIR / "R1_4_environmental_variable_schema_audit.csv", index=False)
+        temporal_coverage.to_csv(REVIEW_TABLE_DIR / "R1_4_temporal_coverage_by_hive.csv", index=False)
+
+        pred_path = REVISION_OUT_DIR / "predictions" / "consensus_model_predictions.csv"
+        if not pred_path.exists():
+            pred_path = historical_out / "predictions" / "consensus_model_predictions.csv"
+        stratified_rows = []
+
+        if pred_path.exists() and canonical_env_frames:
+            predictions = pd.read_csv(pred_path)
+            primary = predictions[
+                (predictions["model"] == "LR")
+                & (predictions["threshold_mode"] == "opt_oof_minimax")
+            ].copy()
+            env_data = pd.concat(canonical_env_frames, ignore_index=False)
+            merged = primary.merge(
+                env_data, on=["test_hive", "row_index"], how="left", suffixes=("", "_source")
+            )
+            candidate_env = sorted(set(env_schema["column"])) if not env_schema.empty else []
+
+            for col in candidate_env:
+                if col not in merged:
+                    continue
+                numeric = pd.to_numeric(merged[col], errors="coerce")
+                numeric_fraction = float(numeric.notna().mean()) if len(numeric) else 0.0
+                if numeric_fraction >= 0.8 and numeric.notna().sum() >= 30 and numeric.nunique() >= 3:
+                    try:
+                        strata = pd.qcut(numeric, q=3, labels=["low", "mid", "high"], duplicates="drop")
+                        strategy = "numeric_tertiles"
+                    except ValueError:
+                        skipped_strata_rows.append({"variable": col, "reason": "qcut_failed"})
+                        continue
+                else:
+                    categorical = merged[col].where(merged[col].notna()).astype("string")
+                    nunique = int(categorical.nunique(dropna=True))
+                    if not (2 <= nunique <= 10):
+                        skipped_strata_rows.append({
+                            "variable": col, "reason": "non_numeric_or_high_cardinality",
+                            "n_unique": nunique, "numeric_fraction": numeric_fraction,
+                        })
+                        continue
+                    strata = categorical
+                    strategy = "categorical"
+
+                for stratum, idx in merged.groupby(strata, observed=True).groups.items():
+                    part = merged.loc[idx]
+                    if len(part) < 8 or part["y_true"].nunique() < 2:
+                        continue
+                    metric = bc.compute_metrics(
+                        part["y_true"].astype(int), part["y_pred"].astype(int), part["prob_present"]
+                    )
+                    stratified_rows.append({
+                        "variable": col, "stratum": str(stratum), "stratification": strategy,
+                        "n": len(part), **metric,
+                    })
+
+            # Calendar month is descriptive only and explicitly not a seasonal validation:
+            # June/July membership is confounded with hive and the cohort spans one short period.
+            if TIME_COL in merged:
+                dt = pd.to_datetime(merged[TIME_COL], errors="coerce")
+                merged["calendar_month"] = dt.dt.to_period("M").astype(str)
+                for (hive, month), part in merged.groupby(["test_hive", "calendar_month"]):
+                    if month == "NaT" or len(part) < 8 or part["y_true"].nunique() < 2:
+                        continue
+                    metric = bc.compute_metrics(
+                        part["y_true"].astype(int), part["y_pred"].astype(int), part["prob_present"]
+                    )
+                    stratified_rows.append({
+                        "variable": "calendar_month_within_hive", "stratum": f"hive_{hive}:{month}",
+                        "stratification": "descriptive_within_hive_month",
+                        "n": len(part), **metric,
+                    })
+
+        environmental_strata = pd.DataFrame(stratified_rows)
+        skipped_strata = pd.DataFrame(skipped_strata_rows)
+        environmental_strata.to_csv(
+            REVIEW_TABLE_DIR / "R1_4_environmental_descriptive_metrics.csv", index=False
+        )
+        skipped_strata.to_csv(
+            REVIEW_TABLE_DIR / "R1_4_environmental_stratification_skipped_variables.csv", index=False
+        )
+
+        support_status = {
+            "independent_environmental_validation_available": False,
+            "independent_seasonal_validation_available": False,
+            "environmental_columns_found": [] if env_schema.empty else sorted(env_schema["column"].unique().tolist()),
+            "descriptive_stratification_completed": bool(len(environmental_strata)),
+            "calendar_month_analysis_is_seasonal_validation": False,
+            "claim": (
+                "Only descriptive within-dataset environmental/context stratification is supported. "
+                "The cohort spans one short historical period and provides no independent apiary, "
+                "season, device, or geographic validation cohort; no cross-season or causal "
+                "environmental-robustness claim is made."
+            ),
+        }
+        (REVIEWER_DIR / "R1_4_environmental_support_status.json").write_text(
+            json.dumps(support_status, indent=2), encoding="utf-8"
+        )
+        display(temporal_coverage)
+        display(env_schema.head(30))
+        display(environmental_strata)
+    else:
+        env_schema = pd.DataFrame(columns=["test_hive", "column", "matched_token", "match_rule"])
+        temporal_coverage = pd.DataFrame(
+            columns=["test_hive", "n_rows", "start", "end", "duration_days", "n_months", "months"]
+        )
+        environmental_strata = pd.DataFrame()
+        skipped_strata = pd.DataFrame()
+        for name, frame in [
+            ("R1_4_environmental_variable_schema_audit.csv", env_schema),
+            ("R1_4_temporal_coverage_by_hive.csv", temporal_coverage),
+            ("R1_4_environmental_descriptive_metrics.csv", environmental_strata),
+            ("R1_4_environmental_stratification_skipped_variables.csv", skipped_strata),
+        ]:
+            frame.to_csv(REVIEW_TABLE_DIR / name, index=False)
+        support_status = {
+            "audit_skipped_by_execution_profile": True,
+            "execution_profile": EXECUTION_PROFILE,
+            "independent_environmental_validation_available": False,
+            "independent_seasonal_validation_available": False,
+            "environmental_columns_found": [],
+            "descriptive_stratification_completed": False,
+            "claim": "Environmental audit not run in the R2.2 benchmark profile; no robustness claim is made.",
+        }
+        (REVIEWER_DIR / "R1_4_environmental_support_status.json").write_text(
+            json.dumps(support_status, indent=2), encoding="utf-8"
+        )
+        print("Environmental audit skipped by execution profile:", EXECUTION_PROFILE)
+
+
+else:
+    # Extension-only path: no environmental parquet access and no output overwrite.
+    env_schema = read_existing_csv(
+        REVIEW_TABLE_DIR / "R1_4_environmental_variable_schema_audit.csv",
+        "R1.4 environmental variable schema audit",
+    )
+    temporal_coverage = read_existing_csv(
+        REVIEW_TABLE_DIR / "R1_4_temporal_coverage_by_hive.csv",
+        "R1.4 temporal coverage",
+    )
+    environmental_strata = read_existing_csv(
+        REVIEW_TABLE_DIR / "R1_4_environmental_descriptive_metrics.csv",
+        "R1.4 environmental descriptive metrics",
+    )
+    skipped_strata = read_existing_csv(
+        REVIEW_TABLE_DIR / "R1_4_environmental_stratification_skipped_variables.csv",
+        "R1.4 skipped environmental strata",
+    )
+    support_status_path = require_existing_output(
+        REVIEWER_DIR / "R1_4_environmental_support_status.json",
+        "R1.4 environmental support status",
+    )
+    support_status = json.loads(support_status_path.read_text(encoding="utf-8"))
+    print(
+        f"[READ-ONLY] Reused existing R1.4 outputs "
+        f"({len(env_schema)} schema rows, {len(environmental_strata)} stratified metric rows)."
+    )
+
+
+# 9. Load only the released screening definitions needed by the structured null.
+# Cells 0–15 define FoldMeta, data discovery, prefiltering, raw screening, and aggregation;
+# the expensive historical main loop begins after that point.
+SCREEN_NS = execute_release_notebook(
+    RELEASE_NOTEBOOK_DIR / "01_screen_features_per_loho_fold.ipynb",
+    "structured_null_screening_namespace",
+    overrides={"COLUMN_CHUNK_SIZE": FULL_NULL_FEATURE_CHUNK_SIZE, "USE_SCREEN_CACHE": True},
+    stop_after_cell=15, checkpoint=False, keep_namespace=True,
+)
+SCREEN_FOLD_METAS = SCREEN_NS.get("fold_metas") or SCREEN_NS["load_fold_metas"](PROJECT_ROOT)
+
+def shifted_labels_for_frame(frame, shift_by_hive):
+    frame = frame.copy().reset_index(drop=True)
+    out = frame[LABEL_COL].astype(int).to_numpy().copy()
+    for hive, positions in frame.groupby(HIVE_COL, sort=False).groups.items():
+        positions = np.asarray(list(positions), dtype=int)
+        if TIME_COL in frame:
+            times = pd.to_datetime(frame.iloc[positions][TIME_COL], errors="coerce")
+            positions = positions[np.argsort(times.to_numpy(), kind="stable")]
+        shift = int(
+            shift_by_hive[int(hive)]
+            if int(hive) in shift_by_hive else shift_by_hive[str(hive)]
+        )
+        source_y = frame.iloc[positions][LABEL_COL].astype(int).to_numpy()
+        out[positions] = np.roll(source_y, shift)
+    return out
+
+def _hive_sequence_signature(fm, hive):
+    part = fm.base_df[fm.base_df[fm.hive_col].astype(str) == str(hive)].copy()
+    if fm.time_col in part:
+        part[fm.time_col] = pd.to_datetime(part[fm.time_col], errors="coerce")
+        part = part.sort_values(fm.time_col, kind="stable")
+        time_text = part[fm.time_col].astype("string").fillna("<NA>").tolist()
+    else:
+        time_text = [f"row:{i}" for i in range(len(part))]
+    labels = part[fm.label_col].astype(int).tolist()
+    payload = "\n".join(f"{t}|{y}" for t, y in zip(time_text, labels)).encode("utf-8")
+    return {
+        "test_fold_hive": int(fm.test_hive), "hive": int(hive), "n_rows": len(part),
+        "present_n": int(np.sum(labels)), "absent_n": int(len(labels) - np.sum(labels)),
+        "start": time_text[0] if time_text else None, "end": time_text[-1] if time_text else None,
+        "sequence_sha256": hashlib.sha256(payload).hexdigest(),
+    }
+
+def audit_cross_fold_hive_sequence_integrity(fold_metas):
+    rows = []
+    all_hives = sorted({
+        int(h) for fm in fold_metas for h in pd.unique(fm.base_df[fm.hive_col])
+    })
+    for fm in fold_metas:
+        for hive in all_hives:
+            rows.append(_hive_sequence_signature(fm, hive))
+    audit = pd.DataFrame(rows)
+    audit["copies_for_hive"] = audit.groupby("hive")["test_fold_hive"].transform("nunique")
+    audit["unique_sequence_hashes_for_hive"] = audit.groupby("hive")["sequence_sha256"].transform("nunique")
+    audit["consistent_across_all_outer_folds"] = (
+        audit["copies_for_hive"].eq(len(fold_metas))
+        & audit["unique_sequence_hashes_for_hive"].eq(1)
+    )
+    audit.to_csv(REVIEW_TABLE_DIR / "R2_2_cross_fold_hive_sequence_integrity.csv", index=False)
+    bad = audit[~audit["consistent_across_all_outer_folds"]]
+    if len(bad):
+        raise AssertionError(
+            "A hive's timestamp/label sequence is not identical across all outer-fold copies. "
+            "A single row-shift cannot represent one coherent null labeling across folds. "
+            "See R2_2_cross_fold_hive_sequence_integrity.csv."
+        )
+    return audit
+
+cross_fold_sequence_audit = audit_cross_fold_hive_sequence_integrity(SCREEN_FOLD_METAS)
+
+def canonical_shift_space_from_fold_metas(fold_metas):
+    examples = {}
+    for fm in fold_metas:
+        for hive, part in fm.base_df.groupby(fm.hive_col, sort=False):
+            hive = int(hive)
+            if hive in examples:
+                continue
+            p = part.rename(columns={
+                fm.label_col: LABEL_COL, fm.hive_col: HIVE_COL, fm.time_col: TIME_COL,
+            }).copy()
+            if TIME_COL in p:
+                p[TIME_COL] = pd.to_datetime(p[TIME_COL], errors="coerce")
+                p = p.sort_values(TIME_COL, kind="stable")
+            shifts, design = allowed_circular_shifts(p)
+            examples[hive] = {"n": len(p), "shifts": shifts, **design}
+    return examples
+
+def audit_shift_plan_on_canonical_hives(replicate, shift_by_hive):
+    rows, seen = [], set()
+    for fm in SCREEN_FOLD_METAS:
+        for hive, part in fm.base_df.groupby(fm.hive_col, sort=False):
+            hive = int(hive)
+            if hive in seen:
+                continue
+            seen.add(hive)
+            frame = part.rename(columns={
+                fm.label_col: LABEL_COL, fm.hive_col: HIVE_COL, fm.time_col: TIME_COL,
+            })[[LABEL_COL, HIVE_COL] + ([TIME_COL] if fm.time_col in part else [])].copy()
+            if TIME_COL in frame:
+                frame[TIME_COL] = pd.to_datetime(frame[TIME_COL], errors="coerce")
+                frame = frame.sort_values(TIME_COL, kind="stable").reset_index(drop=True)
+            original = frame[LABEL_COL].astype(int).to_numpy()
+            shifted = shifted_labels_for_frame(frame, shift_by_hive)
+            shift = int(shift_by_hive[hive])
+            design = STRUCTURED_SHIFT_SPACE[hive]
+            smeta = design["shift_meta"][shift]
+            rows.append({
+                "replicate": int(replicate), "hive": hive, "shift_rows": shift,
+                "n_rows": len(frame), "original_present_n": int(original.sum()),
+                "shifted_present_n": int(shifted.sum()),
+                "class_count_preserved": bool(int(original.sum()) == int(shifted.sum())),
+                "label_change_rate": float(np.mean(original != shifted)),
+                "shift_selection_method": design["method"],
+                "min_realized_temporal_displacement_hours": smeta["min_realized_hours"],
+                "median_realized_temporal_displacement_hours": smeta["median_realized_hours"],
+                "shift_design_fallback_used": bool(design["fallback_used"]),
+            })
+    return pd.DataFrame(rows)
+
+STRUCTURED_SHIFT_SPACE = canonical_shift_space_from_fold_metas(SCREEN_FOLD_METAS)
+shift_space_rows = []
+for h, d in STRUCTURED_SHIFT_SPACE.items():
+    allowed_meta = [d["shift_meta"][int(k)] for k in d["shifts"]]
+    finite_min = [
+        m["min_realized_hours"] for m in allowed_meta
+        if np.isfinite(m["min_realized_hours"])
+    ]
+    finite_median = [
+        m["median_realized_hours"] for m in allowed_meta
+        if np.isfinite(m["median_realized_hours"])
+    ]
+    label_change_rates = [
+        m["label_change_rate"] for m in allowed_meta
+        if np.isfinite(m["label_change_rate"])
+    ]
+    shift_space_rows.append({
+        "hive": h, "n_rows": d["n"], "shift_selection_method": d["method"],
+        "median_recording_cadence_hours": d["median_cadence_hours"],
+        "shift_policy": CIRCULAR_SHIFT_POLICY,
+        "minimum_shift_rows_used": d["minimum_shift_rows_used"],
+        "n_allowed_shifts": len(d["shifts"]),
+        # Diagnostic only: isolated close timestamp pairs are allowed.
+        "minimum_realized_hours_across_allowed": min(finite_min) if finite_min else np.nan,
+        # Temporal displacement is diagnostic; eligibility is defined by nonzero,
+        # label-changing circular rotation in timestamp order.
+        "minimum_median_realized_hours_across_allowed": (
+            min(finite_median) if finite_median else np.nan
+        ),
+        "minimum_label_change_rate_across_allowed": (
+            min(label_change_rates) if label_change_rates else np.nan
+        ),
+        "median_label_change_rate_across_allowed": (
+            float(np.median(label_change_rates)) if label_change_rates else np.nan
+        ),
+        "fallback_used": bool(d["fallback_used"]),
+        "label_acf_used_to_choose_shift": False,
+    })
+shift_space_audit = pd.DataFrame(shift_space_rows)
+shift_space_audit.to_csv(REVIEW_TABLE_DIR / "R2_2_full_null_shift_space.csv", index=False)
+if shift_space_audit["fallback_used"].fillna(True).any():
+    raise AssertionError(
+        "At least one hive has no valid nonzero label-changing circular shift for R2.2."
+    )
+if not pd.to_numeric(
+    shift_space_audit["n_allowed_shifts"], errors="coerce"
+).gt(0).all():
+    raise AssertionError("R2.2 contains a hive with an empty circular-shift null space.")
+if not pd.to_numeric(
+    shift_space_audit["minimum_label_change_rate_across_allowed"], errors="coerce"
+).gt(0).all():
+    raise AssertionError(
+        "R2.2 circular-shift space contains an identity-equivalent label assignment."
+    )
+
+
+# 10. Vectorized exact class screen for one structured-null outer fold.
+def load_null_prefilter(fm):
+    cache_path = SCREEN_NS["_prefilter_cache_path"](fm)
+    if cache_path.exists():
+        return pd.read_parquet(cache_path)
+    # Do not write into the historical cache if it is absent.
+    print(f"  Reviewer prefilter recomputation (read-only historical cache miss): {fm.fold_name}")
+    return SCREEN_NS["prefilter_features_chunked"](fm)
+
+def load_or_compute_label_independent_hive_stats(fm, prefiltered_features):
+    features = list(map(str, prefiltered_features))
+    key = hashlib.sha1((
+        f"{fm.fold_path.name}|{fm.fold_path.stat().st_size}|{fm.fold_path.stat().st_mtime_ns}|"
+        f"{SCREEN_NS['INNER_SPLITS']}|{SCREEN_NS['MIN_HIVE_N_PER_PAIR']}|" + "|".join(features)
+    ).encode()).hexdigest()[:16]
+    path = REVIEW_CKPT_DIR / f"R2_2_static_hive_stats_{int(fm.test_hive)}_{key}.parquet"
+    if path.exists():
+        return pd.read_parquet(path)
+
+    train_base = fm.base_df.iloc[fm.train_idx].reset_index(drop=True)
+    groups = train_base[fm.hive_col].to_numpy()
+    n_splits = min(SCREEN_NS["INNER_SPLITS"], len(np.unique(groups)))
+    splits = list(GroupKFold(n_splits=n_splits).split(train_base, np.zeros(len(train_base)), groups=groups))
+    records = []
+    pf = SCREEN_NS["parquet_file_with_limits"](fm.fold_path)
+    try:
+        for chunk_no, cols in enumerate(SCREEN_NS["iter_chunks"](features, FULL_NULL_FEATURE_CHUNK_SIZE), start=1):
+            chunk = pf.read(columns=list(cols)).to_pandas().iloc[fm.train_idx].reset_index(drop=True)
+            for c in cols:
+                chunk[c] = pd.to_numeric(chunk[c], errors="coerce")
+            for inner_id, (tr_idx, _) in enumerate(splits, start=1):
+                X = chunk.iloc[tr_idx].to_numpy(dtype=float)
+                g = groups[tr_idx]
+                pair_effects = []
+                levels = np.unique(g)
+                for i in range(len(levels)):
+                    for j in range(i + 1, len(levels)):
+                        Xa, Xb = X[g == levels[i]], X[g == levels[j]]
+                        na = np.isfinite(Xa).sum(axis=0); nb = np.isfinite(Xb).sum(axis=0)
+                        valid = (na >= SCREEN_NS["MIN_HIVE_N_PER_PAIR"]) & (nb >= SCREEN_NS["MIN_HIVE_N_PER_PAIR"])
+                        effect = np.full(len(cols), np.nan)
+                        if valid.any():
+                            result = mannwhitneyu(
+                                Xb[:, valid], Xa[:, valid], axis=0, alternative="two-sided",
+                                method="auto", nan_policy="omit",
+                            )
+                            effect[valid] = np.abs(
+                                2.0 * np.asarray(result.statistic, dtype=float) / (nb[valid] * na[valid]) - 1.0
+                            )
+                        pair_effects.append(effect)
+                pair_effects = np.vstack(pair_effects) if pair_effects else np.full((1, len(cols)), np.nan)
+                with np.errstate(all="ignore"):
+                    hmean = np.nanmean(pair_effects, axis=0)
+                    hmax = np.nanmax(pair_effects, axis=0)
+                records.append(pd.DataFrame({
+                    "inner_fold": inner_id, "feature": list(cols),
+                    "hive_delta_mean": hmean, "hive_delta_max": hmax,
+                }))
+            if chunk_no % 50 == 0:
+                print(f"    static hive stats {fm.fold_name}: {chunk_no*FULL_NULL_FEATURE_CHUNK_SIZE:,}/{len(features):,}")
+    finally:
+        del pf
+    out = pd.concat(records, ignore_index=True)
+    out.to_parquet(path, index=False)
+    return out
+
+NULL_PREFILTERS, NULL_STATIC_HIVE = {}, {}
+if RUN_FULL_STRUCTURED_NULL:
+    for _fm in SCREEN_FOLD_METAS:
+        _pre = load_null_prefilter(_fm)
+        _features = _pre["feature"].astype(str).tolist()
+        NULL_PREFILTERS[int(_fm.test_hive)] = _features
+        NULL_STATIC_HIVE[int(_fm.test_hive)] = load_or_compute_label_independent_hive_stats(_fm, _features)
+
+def vectorized_null_rawscreen(fm, shifted_full_y, prefiltered_features, static_hive, feature_chunk_size=64):
+    train_base = fm.base_df.iloc[fm.train_idx].reset_index(drop=True)
+    y_all = np.asarray(shifted_full_y)[fm.train_idx].astype(int)
+    groups_all = train_base[fm.hive_col].to_numpy()
+    n_splits = min(SCREEN_NS["INNER_SPLITS"], len(np.unique(groups_all)))
+    splits = list(GroupKFold(n_splits=n_splits).split(train_base, y_all, groups=groups_all))
+
+    static = static_hive[["inner_fold", "feature", "hive_delta_mean", "hive_delta_max"]].copy()
+    features = list(map(str, prefiltered_features))
+    static_indexed = static.set_index(["inner_fold", "feature"])
+    records = []
+    pf = SCREEN_NS["parquet_file_with_limits"](fm.fold_path)
+    try:
+        for chunk_no, cols in enumerate(SCREEN_NS["iter_chunks"](features, feature_chunk_size), start=1):
+            chunk = pf.read(columns=list(cols)).to_pandas().iloc[fm.train_idx].reset_index(drop=True)
+            for c in cols:
+                chunk[c] = pd.to_numeric(chunk[c], errors="coerce")
+            for inner_id, (tr_idx, _) in enumerate(splits, start=1):
+                y = y_all[tr_idx]
+                X = chunk.iloc[tr_idx].to_numpy(dtype=float)
+                X1, X0 = X[y == 1], X[y == 0]
+                n1 = np.isfinite(X1).sum(axis=0); n0 = np.isfinite(X0).sum(axis=0)
+                valid = (n1 >= SCREEN_NS["MIN_CLASS_N_PER_INNER_TRAIN"]) & (n0 >= SCREEN_NS["MIN_CLASS_N_PER_INNER_TRAIN"])
+                pvals = np.full(len(cols), np.nan); deltas = np.full(len(cols), np.nan)
+                if valid.any():
+                    res = mannwhitneyu(
+                        X1[:, valid], X0[:, valid], axis=0, alternative="two-sided",
+                        method="auto", nan_policy="omit",
+                    )
+                    pvals[valid] = np.asarray(res.pvalue, dtype=float)
+                    deltas[valid] = 2.0 * np.asarray(res.statistic, dtype=float) / (n1[valid] * n0[valid]) - 1.0
+                block = pd.DataFrame({
+                    "inner_fold": inner_id, "feature": list(cols), "p": pvals,
+                    "signed_delta": deltas, "abs_delta": np.abs(deltas),
+                })
+                key = pd.MultiIndex.from_arrays([block["inner_fold"], block["feature"]])
+                aligned = static_indexed.reindex(key)
+                block["hive_delta_mean"] = aligned["hive_delta_mean"].to_numpy()
+                block["hive_delta_max"] = aligned["hive_delta_max"].to_numpy()
+                records.append(block)
+            if chunk_no % 50 == 0:
+                print(f"    {fm.fold_name}: {chunk_no*feature_chunk_size:,}/{len(features):,} descriptors")
+    finally:
+        del pf
+    raw = pd.concat(records, ignore_index=True)
+    raw["q"] = np.nan
+    for inner_id, idx in raw.groupby("inner_fold").groups.items():
+        raw.loc[idx, "q"] = bh_qvalues(raw.loc[idx, "p"])
+    return raw
+
+def screen_one_null_replicate(rep, shift_by_hive):
+    fold_stats = {}
+    timings = []
+    for fm in SCREEN_FOLD_METAS:
+        started = time.time()
+        shadow = fm.base_df.copy()
+        shadow_y = shifted_labels_for_frame(
+            shadow.rename(columns={fm.label_col: LABEL_COL, fm.hive_col: HIVE_COL, fm.time_col: TIME_COL}),
+            shift_by_hive,
+        )
+        raw = vectorized_null_rawscreen(
+            fm, shadow_y, NULL_PREFILTERS[int(fm.test_hive)],
+            NULL_STATIC_HIVE[int(fm.test_hive)], FULL_NULL_FEATURE_CHUNK_SIZE,
+        )
+        stats = SCREEN_NS["aggregate_screen_records"](
+            raw, n_unique_train_hives=int(shadow.iloc[fm.train_idx][fm.hive_col].nunique()),
+            delta_thr=DELTA_THR, hive_delta_mean_max=HIVE_DELTA_MEAN_MAX,
+            hive_delta_max_max=HIVE_DELTA_MAX_MAX, inner_pass_rate=1.0,
+            require_direction_consistency=True, pval_fdr_thr=FDR_Q_MAX,
+        )
+        # Normalize into the released consensus builder schema.
+        stats = stats.rename(columns={"screen_pass": "strict_pass"})
+        stats["local_screening_margin"] = stats["abs_delta_min"] - stats["hive_delta_mean"] - stats["hive_delta_max"]
+        stats["direction_mean"] = stats["signed_delta_mean"]
+        fold_stats[int(fm.test_hive)] = stats
+        timings.append({"replicate": rep, "test_hive": int(fm.test_hive), "seconds": time.time()-started,
+                        "n_screened": len(stats), "n_strict": int(stats["strict_pass"].sum())})
+    return fold_stats, pd.DataFrame(timings)
+
+def evaluate_null_atlas(rep, features, shift_by_hive):
+    rows = []
+    for fold_fp in FOLD_FILES:
+        rows.append(evaluate_one_fold(features, fold_fp, f"structured_null_rep_{rep}", shifted_y_by_hive=shift_by_hive))
+    return pd.DataFrame(rows)
+
+
+def evaluate_null_matched_selector(rep, fold_stats, target_size, shift_by_hive, branch):
+    """Strict per-fold null comparator evaluated under the same shifted dataset."""
+    target_sizes = {int(h): int(target_size) for h in fold_stats}
+    metrics, manifest = evaluate_fold_specific(
+        fold_stats, target_sizes, f"structured_null_{branch}_rep_{rep}",
+        shifted_y_by_hive=shift_by_hive,
+    )
+    return metrics, manifest
+
+
+def audit_vectorized_screen_against_released_rawscreen():
+    """Validate the reimplemented null screen against released observed-label raw statistics.
+
+    We compare p, signed/absolute Cliff's delta, and label-independent hive effects for
+    the locked 13 descriptors. q-values are not compared here because BH depends on the
+    complete tested family; the production null computes BH on the complete prefiltered set.
+    """
+    rows = []
+    compare_cols = ["p", "signed_delta", "abs_delta", "hive_delta_mean", "hive_delta_max"]
+    for fm in SCREEN_FOLD_METAS:
+        hive = int(fm.test_hive)
+        features = [f for f in FINAL_FEATURES if f in set(NULL_PREFILTERS[hive])]
+        if len(features) != len(FINAL_FEATURES):
+            missing = sorted(set(FINAL_FEATURES) - set(features))
+            raise AssertionError(
+                f"Locked atlas descriptors missing from null prefilter for fold {hive}: {missing}"
+            )
+        original_y = fm.base_df[fm.label_col].astype(int).to_numpy()
+        recomputed = vectorized_null_rawscreen(
+            fm, original_y, features, NULL_STATIC_HIVE[hive], feature_chunk_size=len(features)
+        )
+        released = load_threshold_independent_rawscreen(hive, RAWSCREEN_FILES[hive])
+        released = released[released["feature"].astype(str).isin(features)].copy()
+
+        left = recomputed[["inner_fold", "feature"] + compare_cols].copy()
+        right = released[["inner_fold", "feature"] + compare_cols].copy()
+        left["inner_fold"] = pd.to_numeric(left["inner_fold"], errors="coerce")
+        right["inner_fold"] = pd.to_numeric(right["inner_fold"], errors="coerce")
+        merged = left.merge(
+            right, on=["inner_fold", "feature"], how="outer", suffixes=("_recomputed", "_released"),
+            indicator=True,
+        )
+        if not merged["_merge"].eq("both").all():
+            raise AssertionError(
+                f"Observed-screen equivalence audit has unmatched rows for held-out hive {hive}."
+            )
+        for col in compare_cols:
+            a = pd.to_numeric(merged[f"{col}_recomputed"], errors="coerce").to_numpy(dtype=float)
+            b = pd.to_numeric(merged[f"{col}_released"], errors="coerce").to_numpy(dtype=float)
+            diff = np.abs(a - b)
+            finite = np.isfinite(diff)
+            max_diff = float(np.max(diff[finite])) if finite.any() else 0.0
+            same_nan = np.array_equal(np.isnan(a), np.isnan(b))
+            within = bool(same_nan and (max_diff <= 1e-8))
+            rows.append({
+                "test_hive": hive, "field": col, "n_rows": len(merged),
+                "max_abs_difference": max_diff, "same_nan_pattern": same_nan,
+                "within_tolerance_1e_8": within,
+            })
+    audit = pd.DataFrame(rows)
+    audit.to_csv(REVIEW_TABLE_DIR / "R2_2_vectorized_screen_equivalence_audit.csv", index=False)
+    if len(audit) and not audit["within_tolerance_1e_8"].all():
+        raise AssertionError(
+            "Structured-null screen reimplementation did not reproduce the released observed-label "
+            "screening statistics within 1e-8. See R2_2_vectorized_screen_equivalence_audit.csv."
+        )
+    return audit
+
+screen_equivalence_audit = (
+    audit_vectorized_screen_against_released_rawscreen()
+    if RUN_FULL_STRUCTURED_NULL else pd.DataFrame()
+)
+
+
+# 11. Run/resume the corrected structured null and consensus-discovery gaps.
+null_version_dir = REVIEW_CKPT_DIR / FULL_NULL_SCHEMA_VERSION
+null_version_dir.mkdir(parents=True, exist_ok=True)
+null_summary_path = null_version_dir / "R2_2_full_pipeline_null_replicates.csv"
+null_fold_path = null_version_dir / "R2_2_full_pipeline_null_per_fold.csv"
+null_timing_path = null_version_dir / "R2_2_full_pipeline_null_timings.csv"
+null_shift_audit_path = null_version_dir / "R2_2_full_pipeline_null_shift_integrity.csv"
+null_manifest_dir = null_version_dir / "R2_2_full_null_feature_manifests"
+null_manifest_dir.mkdir(parents=True, exist_ok=True)
+
+null_summary = pd.read_csv(null_summary_path) if null_summary_path.exists() else pd.DataFrame()
+null_folds = pd.read_csv(null_fold_path) if null_fold_path.exists() else pd.DataFrame()
+null_timings = pd.read_csv(null_timing_path) if null_timing_path.exists() else pd.DataFrame()
+null_shift_audit = pd.read_csv(null_shift_audit_path) if null_shift_audit_path.exists() else pd.DataFrame()
+completed_reps = set(null_summary["replicate"].astype(int)) if not null_summary.empty else set()
+
+# Extension resume audit.
+if EXECUTION_PROFILE == "r2_2_extension":
+    if not null_summary.empty and "null_schema_version" in null_summary.columns:
+        existing_versions = set(null_summary["null_schema_version"].dropna().astype(str))
+        if existing_versions and existing_versions != {FULL_NULL_SCHEMA_VERSION}:
+            raise RuntimeError(
+                f"Existing R2.2 checkpoint schema(s) {sorted(existing_versions)} do not match "
+                f"the requested schema {FULL_NULL_SCHEMA_VERSION!r}."
+            )
+    print(
+        f"[RESUME] Found {len(completed_reps)} completed R2.2 replicate(s); "
+        f"target is {FULL_NULL_TARGET_REPS}. "
+        f"Only missing replicate ids will be computed."
+    )
+    if len(completed_reps) < FULL_NULL_MODE_TARGETS["pilot"]:
+        print(
+            f"[WARNING] Fewer than {FULL_NULL_MODE_TARGETS['pilot']} pilot replicates are present. "
+            "The extension will still resume safely from the first missing replicate."
+        )
+
+shift_plans = generate_unique_shift_plans(
+    STRUCTURED_SHIFT_SPACE, FULL_NULL_MODE_TARGETS["final"], RANDOM_SEED + 2202
+)
+shift_plan_manifest = pd.DataFrame([
+    {
+        "replicate": rep,
+        **{f"shift_hive_{h}": plan[h] for h in sorted(plan)},
+        "joint_plan_sha256": hashlib.sha256(
+            "|".join(f"{h}:{plan[h]}" for h in sorted(plan)).encode("utf-8")
+        ).hexdigest(),
+    }
+    for rep, plan in shift_plans.items()
+])
+shift_plan_manifest.to_csv(REVIEW_TABLE_DIR / "R2_2_unique_shift_plan_manifest.csv", index=False)
+if shift_plan_manifest["joint_plan_sha256"].nunique() != len(shift_plan_manifest):
+    raise AssertionError("Structured-null joint shift plans are not unique.")
+
+
+# Refresh temporal-shift diagnostics for any completed replicate using the CURRENT
+# diagnostic implementation. This is intentionally cheap and does not rerun screening.
+# It also repairs older checkpoint audits if pandas/parquet datetime resolution caused
+# incorrect hour diagnostics.
+if completed_reps:
+    refreshed_shift_parts = []
+    for _rep in sorted(completed_reps):
+        if _rep in shift_plans:
+            refreshed_shift_parts.append(
+                audit_shift_plan_on_canonical_hives(_rep, shift_plans[_rep])
+            )
+    if refreshed_shift_parts:
+        refreshed = pd.concat(refreshed_shift_parts, ignore_index=True)
+        if null_shift_audit.empty:
+            null_shift_audit = refreshed
+        else:
+            completed_mask = null_shift_audit["replicate"].astype(int).isin(completed_reps)
+            null_shift_audit = pd.concat(
+                [null_shift_audit.loc[~completed_mask].copy(), refreshed],
+                ignore_index=True,
+            )
+        null_shift_audit = (
+            null_shift_audit
+            .drop_duplicates(["replicate", "hive"], keep="last")
+            .sort_values(["replicate", "hive"])
+            .reset_index(drop=True)
+        )
+        null_shift_audit.to_csv(null_shift_audit_path, index=False)
+        print(
+            f"Refreshed temporal-shift diagnostics for "
+            f"{len(refreshed['replicate'].unique())} completed replicate(s)."
+        )
+
+def complete_four_fold_mean(frame, metric):
+    if frame.empty or len(frame) != len(FOLD_FILES) or not frame["status"].eq("ok").all():
+        return np.nan
+    return float(pd.to_numeric(frame[metric], errors="coerce").mean())
+
+def branch_score(value):
+    return float(value) if np.isfinite(value) else 0.0
+
+run_started = time.time()
+new_reps_this_run = 0
+if RUN_FULL_STRUCTURED_NULL:
+    for rep in range(FULL_NULL_TARGET_REPS):
+        if rep in completed_reps:
+            continue
+        if (time.time() - run_started) / 3600 >= FULL_NULL_TIME_BUDGET_HOURS and new_reps_this_run >= 1:
+            print("Stopping at the wall-time budget; Run All resumes from FINAL-version checkpoints.")
+            break
+
+        print(f"\nR2.2 STRUCTURED NULL [{FULL_NULL_RUN_MODE}] replicate {rep+1}/{FULL_NULL_TARGET_REPS}")
+        rep_started = time.time()
+        rep_shift_audit = audit_shift_plan_on_canonical_hives(rep, shift_plans[rep])
+        if not rep_shift_audit["class_count_preserved"].all():
+            raise AssertionError("Circular shift changed a hive class count")
+        null_shift_audit = pd.concat([null_shift_audit, rep_shift_audit], ignore_index=True)
+        null_shift_audit = null_shift_audit.drop_duplicates(["replicate", "hive"], keep="last")
+        null_shift_audit.to_csv(null_shift_audit_path, index=False)
+
+        fold_stats, timing = screen_one_null_replicate(rep, shift_plans[rep])
+        atlas_all = bc.build_consensus_table_fast(
+            fold_stats, consensus_required_folds=CONSENSUS_REQUIRED_FOLDS
+        )
+        pre = atlas_all[atlas_all["main_4of4_consensus"]].copy()
+        if pre.empty:
+            final = pre; atlas_features = []
+        else:
+            corr = bc.compute_median_train_spearman(
+                FOLD_FILES, pre["feature"].tolist(), LABEL_COL, HIVE_COL, SPLIT_COL,
+                TIME_COL, max_rows_per_fold=None, seed=RANDOM_SEED,
+            )
+            final, _ = bc.prune_representatives_lexicographic(pre, corr, threshold=CORR_THRESHOLD)
+            atlas_features = final["feature"].tolist()
+
+        atlas_metrics = (
+            evaluate_null_atlas(rep, atlas_features, shift_plans[rep]) if atlas_features
+            else pd.DataFrame([
+                evaluate_one_fold([], fp, f"structured_null_atlas_rep_{rep}", shift_plans[rep])
+                for fp in FOLD_FILES
+            ])
+        )
+        top13_metrics, top13_manifest = evaluate_null_matched_selector(
+            rep, fold_stats, len(FINAL_FEATURES), shift_plans[rep], "matched_top13"
+        )
+        adaptive_metrics, adaptive_manifest = evaluate_null_matched_selector(
+            rep, fold_stats, len(atlas_features), shift_plans[rep], "matched_adaptive"
+        )
+        atlas_metrics["evaluation"] = "global_4of4_atlas"
+        top13_metrics["evaluation"] = "leakage_free_corrpruned_top13"
+        adaptive_metrics["evaluation"] = "leakage_free_adaptive_atlas_size"
+
+        atlas_macro = complete_four_fold_mean(atlas_metrics, "macro_f1")
+        top13_macro = complete_four_fold_mean(top13_metrics, "macro_f1")
+        adaptive_macro = complete_four_fold_mean(adaptive_metrics, "macro_f1")
+        atlas_absent = complete_four_fold_mean(atlas_metrics, "absent_f1")
+        top13_absent = complete_four_fold_mean(top13_metrics, "absent_f1")
+
+        atlas_pipeline = branch_score(atlas_macro)
+        top13_pipeline = branch_score(top13_macro)
+        adaptive_pipeline = branch_score(adaptive_macro)
+        primary_gap = atlas_pipeline - top13_pipeline
+        adaptive_gap = atlas_pipeline - adaptive_pipeline
+
+        all_metrics = pd.concat([atlas_metrics, top13_metrics, adaptive_metrics], ignore_index=True)
+        actual_models_shifted = bool(
+            ((all_metrics["status"] != "ok")
+             | all_metrics.get("null_labels_applied_to_test", pd.Series(False, index=all_metrics.index))
+               .fillna(False).astype(bool)).all()
+        )
+        test_change = (
+            pd.to_numeric(all_metrics["test_label_change_rate"], errors="coerce").dropna()
+            if "test_label_change_rate" in all_metrics else pd.Series(dtype=float)
+        )
+        rep_row = {
+            "replicate": rep, "null_schema_version": FULL_NULL_SCHEMA_VERSION,
+            "run_mode_when_computed": FULL_NULL_RUN_MODE,
+            "n_4of4_preprune": len(pre), "n_postprune": len(atlas_features),
+            "atlas_macro_f1_raw_if_complete": atlas_macro,
+            "matched_top13_macro_f1_raw_if_complete": top13_macro,
+            "matched_adaptive_macro_f1_raw_if_complete": adaptive_macro,
+            "atlas_absent_f1_raw_if_complete": atlas_absent,
+            "matched_top13_absent_f1_raw_if_complete": top13_absent,
+            "atlas_pipeline_score": atlas_pipeline,
+            "matched_top13_pipeline_score": top13_pipeline,
+            "matched_adaptive_pipeline_score": adaptive_pipeline,
+            "consensus_discovery_gap_top13": primary_gap,
+            "consensus_discovery_gap_adaptive": adaptive_gap,
+            "valid_complete_atlas_model": bool(np.isfinite(atlas_macro)),
+            "valid_complete_top13_model": bool(np.isfinite(top13_macro)),
+            "valid_complete_adaptive_model": bool(np.isfinite(adaptive_macro)),
+            "all_completed_model_evaluations_used_shifted_test_labels": actual_models_shifted,
+            "mean_test_label_change_rate": float(test_change.mean()) if len(test_change) else np.nan,
+            "elapsed_seconds": time.time() - rep_started,
+            **{f"shift_hive_{h}": shift for h, shift in shift_plans[rep].items()},
+        }
+        null_summary = pd.concat([null_summary, pd.DataFrame([rep_row])], ignore_index=True)
+        null_summary = null_summary.sort_values("replicate").drop_duplicates("replicate", keep="last")
+        null_folds = pd.concat([
+            null_folds, all_metrics.assign(replicate=rep)
+        ], ignore_index=True)
+        null_timings = pd.concat([null_timings, timing], ignore_index=True)
+        null_summary.to_csv(null_summary_path, index=False)
+        null_folds.to_csv(null_fold_path, index=False)
+        null_timings.to_csv(null_timing_path, index=False)
+        final[[c for c in ["feature", "representative_rank", "abs_delta_min_worst", "hive_delta_max_worst"] if c in final]].to_csv(
+            null_manifest_dir / f"replicate_{rep:03d}_global_atlas_features.csv", index=False
+        )
+        top13_manifest.to_csv(
+            null_manifest_dir / f"replicate_{rep:03d}_matched_top13_features.csv", index=False
+        )
+        adaptive_manifest.to_csv(
+            null_manifest_dir / f"replicate_{rep:03d}_matched_adaptive_features.csv", index=False
+        )
+        new_reps_this_run += 1
+
+# Locked observed comparison used in the manuscript/reviewer gap.
+observed_gap_path = REVISION_OUT_DIR / "tables" / "table_51_atlas_vs_corrpruned_gap_summary.csv"
+if not observed_gap_path.exists():
+    observed_gap_path = historical_out / "tables" / "table_51_atlas_vs_corrpruned_gap_summary.csv"
+observed_gap_table = pd.read_csv(observed_gap_path)
+observed_row = observed_gap_table.loc[
+    observed_gap_table["comparison"].eq("atlas_vs_leakage_free_corrpruned_topK")
+].iloc[0]
+observed_atlas = float(observed_row["atlas_macro_f1_mean"])
+observed_matched = float(observed_row["baseline_macro_f1_mean"])
+observed_gap = float(observed_row["gap_macro_f1_mean"])
+observed_n = len(FINAL_FEATURES)
+n_null = len(null_summary)
+
+def plus_one_tail(values, observed):
+    values = pd.to_numeric(values, errors="coerce").dropna()
+    return float((1 + (values >= observed).sum()) / (len(values) + 1)) if len(values) else None
+
+diagnostic_p_size = plus_one_tail(null_summary.get("n_postprune", pd.Series(dtype=float)), observed_n)
+diagnostic_p_atlas = plus_one_tail(null_summary.get("atlas_pipeline_score", pd.Series(dtype=float)), observed_atlas)
+diagnostic_p_gap_top13 = plus_one_tail(
+    null_summary.get("consensus_discovery_gap_top13", pd.Series(dtype=float)), observed_gap
+)
+diagnostic_p_gap_adaptive = plus_one_tail(
+    null_summary.get("consensus_discovery_gap_adaptive", pd.Series(dtype=float)), observed_gap
+)
+conditional = null_summary[
+    null_summary.get("valid_complete_atlas_model", pd.Series(False, index=null_summary.index)).fillna(False)
+    & null_summary.get("valid_complete_top13_model", pd.Series(False, index=null_summary.index)).fillna(False)
+].copy() if n_null else pd.DataFrame()
+conditional_gap_p = plus_one_tail(
+    conditional.get("consensus_discovery_gap_top13", pd.Series(dtype=float)), observed_gap
+)
+p_reportable = n_null >= FULL_NULL_MIN_REPORTABLE_REPS
+
+def quantile_or_none(values, q):
+    values = pd.to_numeric(values, errors="coerce").dropna()
+    return float(values.quantile(q)) if len(values) else None
+
+full_null_inference = {
+    "execution_profile": EXECUTION_PROFILE, "run_mode": FULL_NULL_RUN_MODE,
+    "null_schema_version": FULL_NULL_SCHEMA_VERSION,
+    "null_scope": "complete descriptor-discovery chain conditional on locked engineered feature matrices",
+    "shift_plans_unique": True,
+    "cross_fold_sequence_integrity_verified": True,
+    "screen_reimplementation_equivalence_verified": True,
+    "n_completed_replicates": n_null, "mode_target_replicates": FULL_NULL_TARGET_REPS,
+    "final_target_replicates": FULL_NULL_MODE_TARGETS["final"],
+    "minimum_replicates_before_reporting": FULL_NULL_MIN_REPORTABLE_REPS,
+    "n_complete_paired_top13_replicates": int(len(conditional)),
+    "observed_postprune_descriptors": observed_n,
+    "observed_atlas_lr_macro_f1": observed_atlas,
+    "observed_matched_top13_lr_macro_f1": observed_matched,
+    "observed_consensus_discovery_gap_top13": observed_gap,
+    "p_values_reportable": p_reportable,
+    "empirical_p_feature_count": diagnostic_p_size if p_reportable else None,
+    "empirical_p_atlas_pipeline_score": diagnostic_p_atlas if p_reportable else None,
+    "empirical_p_consensus_discovery_gap_top13": diagnostic_p_gap_top13 if p_reportable else None,
+    "empirical_p_consensus_discovery_gap_adaptive": diagnostic_p_gap_adaptive if p_reportable else None,
+    "conditional_nonempty_p_gap_top13": (
+        conditional_gap_p if len(conditional) >= FULL_NULL_MIN_REPORTABLE_REPS else None
+    ),
+    "diagnostic_p_gap_top13_before_minimum": diagnostic_p_gap_top13,
+    "diagnostic_p_gap_adaptive_before_minimum": diagnostic_p_gap_adaptive,
+    "null_atlas_size_median": quantile_or_none(null_summary.get("n_postprune", pd.Series(dtype=float)), .50),
+    "null_atlas_size_q95": quantile_or_none(null_summary.get("n_postprune", pd.Series(dtype=float)), .95),
+    "null_gap_top13_median": quantile_or_none(null_summary.get("consensus_discovery_gap_top13", pd.Series(dtype=float)), .50),
+    "null_gap_top13_q95": quantile_or_none(null_summary.get("consensus_discovery_gap_top13", pd.Series(dtype=float)), .95),
+    "empty_or_incomplete_branch_rule": (
+        "branch score = 0 when it cannot produce a complete four-fold model; raw metrics remain NA"
+    ),
+    "primary_gap_definition": "atlas pipeline score - fixed leakage-free corr-pruned top13 pipeline score",
+    "secondary_gap_definition": "atlas pipeline score - leakage-free pipeline score adaptively capped to null atlas size",
+}
+(REVIEWER_DIR / "R2_2_full_pipeline_structured_null_inference.json").write_text(
+    json.dumps(full_null_inference, indent=2), encoding="utf-8"
+)
+pd.DataFrame([full_null_inference]).to_csv(
+    REVIEW_TABLE_DIR / "R2_2_full_pipeline_structured_null_inference.csv", index=False
+)
+null_summary.to_csv(
+    REVIEW_TABLE_DIR / "R2_2_null_atlas_size_and_consensus_discovery_gap_distribution.csv", index=False
+)
+
+sanity = pd.DataFrame([{
+    "run_mode": FULL_NULL_RUN_MODE, "n_replicates": n_null,
+    "all_completed_models_use_shifted_test_labels": bool(
+        n_null and null_summary["all_completed_model_evaluations_used_shifted_test_labels"].fillna(False).all()
+    ),
+    "all_canonical_hive_class_counts_preserved": bool(
+        len(null_shift_audit) and null_shift_audit["class_count_preserved"].fillna(False).all()
+    ),
+    "mean_canonical_hive_label_change_rate": (
+        float(null_shift_audit["label_change_rate"].mean()) if len(null_shift_audit) else np.nan
+    ),
+    "primary_top13_gap_available": bool(n_null and "consensus_discovery_gap_top13" in null_summary),
+    "secondary_adaptive_gap_available": bool(n_null and "consensus_discovery_gap_adaptive" in null_summary),
+    "reportable_p_value": p_reportable,
+    "cross_fold_hive_sequences_identical": bool(
+        len(cross_fold_sequence_audit)
+        and cross_fold_sequence_audit["consistent_across_all_outer_folds"].all()
+    ),
+    "screen_reimplementation_matches_released_statistics": bool(
+        len(screen_equivalence_audit)
+        and screen_equivalence_audit["within_tolerance_1e_8"].all()
+    ),
+    "all_joint_shift_plans_unique": bool(
+        shift_plan_manifest["joint_plan_sha256"].nunique() == len(shift_plan_manifest)
+    ),
+    "any_shift_space_fallback_used": bool(
+        len(shift_space_audit) and shift_space_audit["fallback_used"].fillna(False).any()
+    ),
+    "complete_nonidentity_circular_shift_space_valid_for_all_hives": bool(
+        len(shift_space_audit)
+        and (~shift_space_audit["fallback_used"].fillna(True)).all()
+        and pd.to_numeric(
+            shift_space_audit["n_allowed_shifts"], errors="coerce"
+        ).gt(0).all()
+        and pd.to_numeric(
+            shift_space_audit["minimum_label_change_rate_across_allowed"], errors="coerce"
+        ).gt(0).all()
+    ),
+}])
+sanity.to_csv(REVIEW_TABLE_DIR / "R2_2_pilot_sanity_checks.csv", index=False)
+
+if n_null:
+    fig, axes = plt.subplots(1, 4, figsize=(18, 4.2))
+    axes[0].hist(null_summary["n_postprune"], bins="auto", color="#4C78A8", alpha=.85)
+    axes[0].axvline(observed_n, color="crimson", linestyle="--", label=f"observed={observed_n}")
+    axes[0].set_xlabel("Post-pruning atlas size"); axes[0].legend()
+    axes[1].hist(null_summary["atlas_pipeline_score"], bins="auto", color="#59A14F", alpha=.85)
+    axes[1].axvline(observed_atlas, color="crimson", linestyle="--", label=f"observed={observed_atlas:.3f}")
+    axes[1].set_xlabel("Null atlas LR pipeline score"); axes[1].legend()
+    axes[2].hist(null_summary["consensus_discovery_gap_top13"], bins="auto", color="#F28E2B", alpha=.85)
+    axes[2].axvline(observed_gap, color="crimson", linestyle="--", label=f"observed={observed_gap:.3f}")
+    axes[2].set_xlabel("Primary null gap: fixed top-13"); axes[2].legend()
+    axes[3].hist(null_summary["consensus_discovery_gap_adaptive"], bins="auto", color="#B279A2", alpha=.85)
+    axes[3].axvline(observed_gap, color="crimson", linestyle="--", label=f"observed={observed_gap:.3f}")
+    axes[3].set_xlabel("Sensitivity gap: adaptive size"); axes[3].legend()
+    fig.suptitle("Descriptor-discovery chain under coherent within-hive circular-shift null")
+    fig.tight_layout(); fig.savefig(REVIEW_FIG_DIR / "R2_2_full_pipeline_structured_null.png", dpi=220)
+    plt.close(fig)
+
+display(pd.DataFrame([full_null_inference]))
+display(sanity)
+
+
+# 12. Complete reviewer evidence index, textual-action map, claim guardrails, and final status.
+def released_or_revision_table(filename):
+    revision_path = REVISION_OUT_DIR / "tables" / filename
+    return revision_path if revision_path.exists() else historical_out / "tables" / filename
+
+# Text-only revisions are deliberately tracked rather than being confused with experiments.
+TEXTUAL_ACTIONS = [
+    {
+        "reviewer_item": "R1.1", "action_type": "manuscript_edit",
+        "action": "Condense Sections IV–VII; remove repeated LOHO/leakage/threshold/consensus explanations while retaining reproducibility-critical detail.",
+    },
+    {
+        "reviewer_item": "R1.2", "action_type": "discussion_expansion",
+        "action": "Expand biological and practical interpretation; describe descriptors as cohort-supported candidates, explain beekeeper alerting/inspection use, and avoid biomarker claims.",
+    },
+    {
+        "reviewer_item": "R1.6", "action_type": "claim_moderation",
+        "action": "State explicitly that one four-hive historical dataset cannot establish general biomarkers; require independent apiary/season/device/geographic validation.",
+    },
+    {
+        "reviewer_item": "R1.7", "action_type": "limitations_expansion",
+        "action": "Discuss overfitting/selection-stage optimism from a four-hive p>>n discovery setting and connect this limitation to the full structured-null and leakage-free comparators.",
+    },
+    {
+        "reviewer_item": "R1.9", "action_type": "presentation_edit",
+        "action": "Replace or supplement dense numerical tables with threshold heatmaps, null-distribution plots, and ablation summary figures; retain exact values in compact tables/supplement.",
+    },
+    {
+        "reviewer_item": "R2.1", "action_type": "primary_interpretation_change",
+        "action": "Make leakage-free per-fold results the deployment-oriented estimates; treat 13-descriptor global-atlas results strictly as cross-fold-informed discovery-stage quantities.",
+    },
+    {
+        "reviewer_item": "R2.5", "action_type": "external_validity_moderation",
+        "action": "Remove wording such as validated biomarker/general unseen-colony performance; restrict claims to the four-hive cohort and explicitly list absent external cohorts.",
+    },
+    {
+        "reviewer_item": "R2.6", "action_type": "secondary_model_reframing",
+        "action": "Keep MLP approximately 0.91 only as a secondary nonlinear benchmark on the cross-fold-informed descriptor space, never as deployment performance.",
+    },
+]
+textual_actions = pd.DataFrame(TEXTUAL_ACTIONS)
+textual_actions.to_csv(REVIEWER_DIR / "textual_revision_actions.csv", index=False)
+
+# Verify the existing sparse-selector evidence rather than relying on notebook prose.
+sparse_baseline_path = released_or_revision_table(
+    "table_54_leakage_free_sparse_elasticnet_per_fold_baseline.csv"
+)
+sparse_grid_path = released_or_revision_table("table_54a_sparse_elasticnet_inner_cv_grid.csv")
+sparse_baseline = pd.read_csv(sparse_baseline_path) if sparse_baseline_path.exists() else pd.DataFrame()
+sparse_grid = pd.read_csv(sparse_grid_path) if sparse_grid_path.exists() else pd.DataFrame()
+lasso_endpoint_tested = bool(
+    len(sparse_grid) and "l1_ratio" in sparse_grid
+    and np.isclose(pd.to_numeric(sparse_grid["l1_ratio"], errors="coerce"), 1.0).any()
+)
+simple_selector_status = {
+    "baseline_file": str(sparse_baseline_path),
+    "inner_grid_file": str(sparse_grid_path),
+    "n_outer_folds": int(sparse_baseline["test_hive"].nunique()) if "test_hive" in sparse_baseline else 0,
+    "mean_macro_f1": (
+        float(pd.to_numeric(sparse_baseline["macro_f1"], errors="coerce").mean())
+        if "macro_f1" in sparse_baseline and len(sparse_baseline) else None
+    ),
+    "mean_absent_f1": (
+        float(pd.to_numeric(sparse_baseline["absent_f1"], errors="coerce").mean())
+        if "absent_f1" in sparse_baseline and len(sparse_baseline) else None
+    ),
+    "lasso_endpoint_l1_ratio_1_tested_in_inner_grid": lasso_endpoint_tested,
+    "interpretation": (
+        "Leakage-free embedded sparse linear feature-selection baseline; the tuning grid "
+        "includes the pure LASSO endpoint when l1_ratio=1."
+    ),
+}
+(REVIEWER_DIR / "R1_5_simple_selector_status.json").write_text(
+    json.dumps(simple_selector_status, indent=2), encoding="utf-8"
+)
+
+# Every reviewer comment is represented explicitly.
+EVIDENCE_SPECS = [
+    {"item": "R1.1", "description": "Tracked manuscript-condensation action",
+     "path": REVIEWER_DIR / "textual_revision_actions.csv", "min_rows": 8},
+    {"item": "R1.2", "description": "Tracked biological/practical-discussion action",
+     "path": REVIEWER_DIR / "textual_revision_actions.csv", "min_rows": 8},
+    {"item": "R1.3", "description": "Threshold → downstream performance sensitivity",
+     "path": REVIEW_TABLE_DIR / "R2_3_threshold_performance_stability_summary.csv", "min_rows": 9},
+    {"item": "R1.4", "description": "Environmental metadata/coverage/descriptive robustness audit",
+     "path": REVIEWER_DIR / "R1_4_environmental_support_status.json", "min_rows": None},
+    {"item": "R1.5", "description": "Leakage-free sparse ElasticNet/LASSO-family selector baseline",
+     "path": REVIEWER_DIR / "R1_5_simple_selector_status.json", "min_rows": None},
+    {"item": "R1.6", "description": "Tracked one-dataset/external-validity claim moderation",
+     "path": REVIEWER_DIR / "textual_revision_actions.csv", "min_rows": 8},
+    {"item": "R1.7", "description": "Overfitting discussion + structured discovery null",
+     "path": REVIEW_TABLE_DIR / "R2_2_null_atlas_size_and_consensus_discovery_gap_distribution.csv", "min_rows": 1},
+    {"item": "R1.8", "description": "Targeted pipeline/component and proxy ablations",
+     "path": REVIEW_TABLE_DIR / "R1_8_component_ablation_summary.csv", "min_rows": 6},
+    {"item": "R1.9", "description": "Summary performance visualizations",
+     "path": REVIEW_FIG_DIR / "R2_3_threshold_macro_f1_heatmap.png", "min_rows": None},
+    {"item": "R2.1", "description": "Atlas vs leakage-free comparator gap",
+     "path": released_or_revision_table("table_51_atlas_vs_corrpruned_gap_summary.csv"), "min_rows": 1},
+    {"item": "R2.2", "description": "Structured-null atlas-size and consensus-discovery-gap distribution",
+     "path": REVIEW_TABLE_DIR / "R2_2_null_atlas_size_and_consensus_discovery_gap_distribution.csv", "min_rows": 1},
+    {"item": "R2.3", "description": "Threshold performance + pairwise atlas stability",
+     "path": REVIEW_TABLE_DIR / "R2_3_threshold_pairwise_jaccard.csv", "min_rows": 81},
+    {"item": "R2.4", "description": "Post-selection dependence-aware circular-shift sensitivity",
+     "path": REVIEW_TABLE_DIR / "R2_4_temporal_circular_shift_significance.csv", "min_rows": 65},
+    {"item": "R2.5", "description": "Tracked conservative external-validity action",
+     "path": REVIEWER_DIR / "textual_revision_actions.csv", "min_rows": 8},
+    {"item": "R2.6", "description": "Tracked MLP secondary-benchmark reframing",
+     "path": REVIEWER_DIR / "textual_revision_actions.csv", "min_rows": 8},
+]
+evidence = pd.DataFrame([
+    {
+        "reviewer_item": s["item"], "evidence": s["description"], "path": str(s["path"]),
+        "min_rows": s["min_rows"],
+    }
+    for s in EVIDENCE_SPECS
+])
+
+def substantive_check(path, min_rows=None):
+    path = Path(path)
+    if not path.exists():
+        return {"exists": False, "substantive": False, "rows": None, "columns": None, "size_bytes": None}
+    result = {"exists": True, "size_bytes": path.stat().st_size, "rows": None, "columns": None}
+    if path.suffix.lower() == ".csv":
+        try:
+            frame = pd.read_csv(path)
+            result["rows"] = len(frame); result["columns"] = len(frame.columns)
+            result["substantive"] = bool(len(frame) >= (0 if min_rows is None else int(min_rows)))
+        except Exception:
+            result["substantive"] = False
+    elif path.suffix.lower() == ".json":
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+            result["substantive"] = path.stat().st_size > 2
+        except Exception:
+            result["substantive"] = False
+    else:
+        result["substantive"] = path.stat().st_size > 0
+    return result
+
+evidence_checks = []
+for spec in EVIDENCE_SPECS:
+    check = substantive_check(spec["path"], spec["min_rows"])
+    evidence_checks.append({
+        "reviewer_item": spec["item"], "evidence": spec["description"], "path": str(spec["path"]),
+        "min_rows": spec["min_rows"], **check,
+    })
+evidence = pd.DataFrame(evidence_checks)
+evidence.to_csv(REVIEWER_DIR / "evidence_index.csv", index=False)
+
+guardrails = {
+    "primary_model": "Logistic regression",
+    "secondary_models": ["MLP", "Random forest"],
+    "validation_unit": "held-out hive (four LOHO folds)",
+    "locked_operating_thresholds": {
+        "fdr_q_max": FDR_Q_MAX, "class_abs_cliffs_delta_min": DELTA_THR,
+        "hive_mean_abs_delta_max": HIVE_DELTA_MEAN_MAX,
+        "hive_max_abs_delta_max": HIVE_DELTA_MAX_MAX,
+        "consensus_support": "4/4", "correlation_pruning_abs_spearman": CORR_THRESHOLD,
+    },
+    "allowed_claims": [
+        "deployment-oriented performance from leakage-free independent per-fold selectors",
+        "cross-fold-informed discovery-stage performance of the global consensus atlas",
+        "descriptor stability over the evaluated threshold neighborhood",
+        "structured-null evidence conditional on locked engineered feature matrices and completed unique permutations",
+        "descriptive within-dataset environmental/context sensitivity where metadata support it",
+    ],
+    "prohibited_claims": [
+        "universal acoustic biomarker", "independent seasonal generalization",
+        "causal environmental robustness", "independent apiary/device/geographic generalization",
+        "fully unbiased deployment performance from the cross-fold-informed global atlas",
+        "MLP atlas score as deployment-unseen performance",
+        "calling descriptor-subset proxy ablations full upstream processing-stage removals",
+        "calling the structured null a regeneration of upstream feature engineering",
+    ],
+}
+(REVIEWER_DIR / "revision_claims_guardrails.json").write_text(
+    json.dumps(guardrails, indent=2), encoding="utf-8"
+)
+
+required_extra = [
+    (REVIEWER_DIR / "R2_2_full_pipeline_structured_null_inference.json", None),
+    (REVIEWER_DIR / "R1_4_environmental_support_status.json", None),
+    (REVIEWER_DIR / "revision_claims_guardrails.json", None),
+    (REVIEW_TABLE_DIR / "R2_2_cross_fold_hive_sequence_integrity.csv", 4 * len(TEST_HIVES)),
+    (REVIEW_TABLE_DIR / "R2_2_vectorized_screen_equivalence_audit.csv", 5 * len(TEST_HIVES)),
+    (REVIEW_TABLE_DIR / "R1_8_streaming_pruning_equivalence_audit.csv", 1),
+    (sparse_baseline_path, 4),
+    (sparse_grid_path, 1),
+    (REVIEW_TABLE_DIR / "R1_4_temporal_coverage_by_hive.csv", len(TEST_HIVES)),
+    (REVIEW_TABLE_DIR / "R2_4_temporal_shift_design.csv", len(TEST_HIVES)),
+    (REVIEW_TABLE_DIR / "R2_2_full_null_shift_space.csv", len(TEST_HIVES)),
+    (REVIEW_TABLE_DIR / "R2_2_unique_shift_plan_manifest.csv", FULL_NULL_MODE_TARGETS["final"]),
+]
+status_rows = evidence_checks.copy()
+for path, min_rows in required_extra:
+    status_rows.append({"reviewer_item": "QA", "evidence": path.name, "path": str(path),
+                        "min_rows": min_rows, **substantive_check(path, min_rows)})
+
+all_substantive = all(bool(r.get("substantive")) for r in status_rows)
+null_current_target_complete = bool(len(null_summary) >= FULL_NULL_TARGET_REPS)
+null_final_complete = bool(len(null_summary) >= FULL_NULL_MODE_TARGETS["final"])
+qa_boolean_checks = {
+    "cross_fold_sequence_integrity": bool(
+        len(cross_fold_sequence_audit)
+        and cross_fold_sequence_audit["consistent_across_all_outer_folds"].all()
+    ),
+    "screen_equivalence": bool(
+        len(screen_equivalence_audit)
+        and screen_equivalence_audit["within_tolerance_1e_8"].all()
+    ),
+    "unique_shift_plans": bool(
+        shift_plan_manifest["joint_plan_sha256"].nunique() == len(shift_plan_manifest)
+    ),
+    "r2_2_complete_nonidentity_circular_shift_space": bool(
+        len(shift_space_audit)
+        and (~shift_space_audit["fallback_used"].fillna(True)).all()
+        and pd.to_numeric(
+            shift_space_audit["n_allowed_shifts"], errors="coerce"
+        ).gt(0).all()
+        and pd.to_numeric(
+            shift_space_audit["minimum_label_change_rate_across_allowed"], errors="coerce"
+        ).gt(0).all()
+    ),
+}
+if RUN_TEMPORAL_DESCRIPTOR_SENSITIVITY:
+    temporal_design_check = pd.DataFrame(shift_design_rows)
+    qa_boolean_checks["r2_4_complete_nonidentity_circular_shift_space"] = bool(
+        len(temporal_design_check)
+        and (~temporal_design_check["fallback_used"].fillna(True)).all()
+        and pd.to_numeric(
+            temporal_design_check["n_allowed_circular_shifts"], errors="coerce"
+        ).gt(0).all()
+    )
+if RUN_COMPONENT_ABLATIONS:
+    pruning_audit_path = REVIEW_TABLE_DIR / "R1_8_streaming_pruning_equivalence_audit.csv"
+    pruning_audit = pd.read_csv(pruning_audit_path) if pruning_audit_path.exists() else pd.DataFrame()
+    qa_boolean_checks["streaming_pruning_equivalence"] = bool(
+        len(pruning_audit) and pruning_audit["identical_ranked_feature_list"].fillna(False).all()
+    )
+
+status = {
+    "completed_utc": datetime.now(timezone.utc).isoformat(),
+    "execution_profile": EXECUTION_PROFILE,
+    "full_null_run_mode": FULL_NULL_RUN_MODE,
+    "all_required_outputs_present_and_substantive": all_substantive,
+    "full_null_p_value_reportable": bool(len(null_summary) >= FULL_NULL_MIN_REPORTABLE_REPS),
+    "full_null_final_99_complete": null_final_complete,
+    "full_null_extended49_complete": bool(
+        len(null_summary) >= FULL_NULL_MODE_TARGETS.get("extended49", 49)
+    ),
+    "qa_boolean_checks": qa_boolean_checks,
+    "all_qa_boolean_checks_pass": all(qa_boolean_checks.values()),
+    "reviewer_package_ready_for_manuscript_editing": bool(
+        EXECUTION_PROFILE in {"r2_2_extension", "reviewer_suite", "full_revision"}
+        and all_substantive and null_current_target_complete and all(qa_boolean_checks.values())
+    ),
+    "full_null_current_target_complete": null_current_target_complete,
+    "full_null_completed_replicates": int(len(null_summary)),
+    "full_null_target_replicates_current_mode": FULL_NULL_TARGET_REPS,
+    "full_null_final_target_replicates": FULL_NULL_MODE_TARGETS["final"],
+    "full_null_minimum_replicates": FULL_NULL_MIN_REPORTABLE_REPS,
+    "inputs": input_manifest.to_dict("records"),
+    "outputs": status_rows,
+}
+(REVIEWER_DIR / "final_run_status.json").write_text(json.dumps(status, indent=2), encoding="utf-8")
+
+# Full 15-comment response scaffold, populated only with evidence actually available.
+response_template = f"""# IEEE Access revision — evidence-backed response scaffold
+
+Generated: {datetime.now(timezone.utc).isoformat()}
+Execution profile: **{EXECUTION_PROFILE}**; R2.2 null mode: **{FULL_NULL_RUN_MODE}**.
+Ready for manuscript editing: **{status['reviewer_package_ready_for_manuscript_editing']}**.
+
+This file is a scaffold, not a submission-ready response until the final manuscript has
+page/line references. Every reviewer item is nevertheless mapped now so no comment is lost.
+
+## Reviewer 1
+
+### R1.1 — manuscript length / repetition
+Action: Condense Sections IV–VII and remove repeated methodological explanations.
+Evidence/action tracker: `textual_revision_actions.csv`.
+
+### R1.2 — biological implications / practical application
+Action: Expand Discussion with conservative biological interpretation and beekeeper-facing
+monitoring implications; descriptors remain candidate cohort-supported signals, not biomarkers.
+Evidence/action tracker: `textual_revision_actions.csv`.
+
+### R1.3 — threshold sensitivity must include performance
+Added the full 3×3 threshold neighborhood with atlas size, macro-F1, queen-absent F1,
+leakage-free matched performance, discovery gap, operating-atlas retention, and pairwise
+Jaccard stability.
+Evidence: `tables/R2_3_threshold_performance_stability_summary.csv`,
+`tables/R2_3_threshold_pairwise_jaccard.csv`, and threshold heatmaps.
+
+### R1.4 — seasonal/environmental robustness
+{support_status['claim']}
+Evidence: `tables/R1_4_environmental_variable_schema_audit.csv`,
+`tables/R1_4_temporal_coverage_by_hive.csv`,
+`tables/R1_4_environmental_descriptive_metrics.csv`, and
+`R1_4_environmental_support_status.json`.
+
+### R1.5 — simpler feature-selection pipeline
+The released leakage-free sparse ElasticNet experiment provides an embedded sparse linear
+selector fit/tuned inside outer-training hives only. The evidence audit verifies whether the
+inner grid contains l1_ratio=1.0 (the pure LASSO endpoint): **{simple_selector_status['lasso_endpoint_l1_ratio_1_tested_in_inner_grid']}**.
+It is retained as the simpler model-aware selector comparison.
+Evidence: `R1_5_simple_selector_status.json`,
+`table_54_leakage_free_sparse_elasticnet_per_fold_baseline.csv`, and the associated inner-CV grid.
+
+### R1.6 — one dataset / biomarker generality
+Action: Moderate all biomarker/generalization wording and explicitly require independent
+apiary, season, device, and geography validation.
+Evidence/action tracker: `textual_revision_actions.csv`.
+
+### R1.7 — overfitting risk of consensus atlas
+Action: Expand limitations and connect the four-hive p>>n setting directly to the new
+complete descriptor-discovery structured null and leakage-free comparator envelope.
+Evidence: `tables/R2_2_null_atlas_size_and_consensus_discovery_gap_distribution.csv`.
+
+### R1.8 — ablation of major components
+Added separate analyses for temporal-operator and deseasonalization proxy subsets, exact
+no-hive-invariance post-pruning top-13 selection, full and size-matched no-correlation-pruning
+variants, and independent per-fold selection. The memory-safe pruning implementation is
+validated against the released dense implementation before the large-pool ablation runs.
+Evidence: `tables/R1_8_component_ablation_summary.csv` and
+`tables/R1_8_streaming_pruning_equivalence_audit.csv`.
+
+### R1.9 — dense tables / visualization
+Action: Use the generated threshold-performance heatmaps, structured-null distribution plot,
+and ablation summaries to replace/supplement dense tables.
+Evidence/action tracker: `textual_revision_actions.csv`.
+
+## Reviewer 2
+
+### R2.1 — atlas is discovery-stage, not deployment-unseen performance
+Action: Make leakage-free independent per-fold selectors the principal deployment-oriented
+estimate. Treat the global 13-descriptor atlas only as a cross-fold-informed discovery-stage
+quantity and the gap as selection-stage optimism/premium.
+Evidence: released `table_51_atlas_vs_corrpruned_gap_summary.csv`.
+
+### R2.2 — rerun complete discovery process under a hive/time-aware null
+Added a coherent within-hive circular-shift null, conditional on locked engineered feature
+matrices. Cross-fold hive sequence identity is hash-verified before any permutation. The
+screen reimplementation is validated against released observed-label screening statistics.
+Each unique null plan reruns class screening, BH-FDR, strict inner support, 4/4 consensus,
+correlation pruning, LR tuning, fixed-cap-13 leakage-free selection, and shifted held-out
+scoring. Completed replicates: **{full_null_inference['n_completed_replicates']}**.
+Observed atlas size: **{full_null_inference['observed_postprune_descriptors']}**.
+Observed primary gap: **{full_null_inference['observed_consensus_discovery_gap_top13']}**.
+Reportable empirical p for atlas size: **{full_null_inference['empirical_p_feature_count']}**.
+Reportable empirical p for primary gap:
+**{full_null_inference['empirical_p_consensus_discovery_gap_top13']}**.
+Evidence: `tables/R2_2_null_atlas_size_and_consensus_discovery_gap_distribution.csv`,
+`tables/R2_2_cross_fold_hive_sequence_integrity.csv`,
+`tables/R2_2_vectorized_screen_equivalence_audit.csv`, and
+`figures/R2_2_full_pipeline_structured_null.png`.
+
+### R2.3 — threshold performance and atlas stability
+Same experiment as R1.3; both downstream performance and pairwise set stability are reported.
+Evidence: `tables/R2_3_threshold_performance_stability_summary.csv` and
+`tables/R2_3_threshold_pairwise_jaccard.csv`.
+
+### R2.4 — temporal dependence
+Added a post-selection dependence-aware circular-shift analysis for the final 13 descriptors.
+Within each hive, labels are circularly rotated in timestamp order using the complete
+set of nonzero offsets that change the label assignment. This preserves class counts and
+the circular serial/run structure without imposing an arbitrary hour-based eligibility
+threshold. Realized temporal displacement and label-change rate are reported as diagnostics.
+Empirical p-values use only finite null values and BH correction is reported for the
+13 worst-hive tests and separately within each hive.
+This complements, but does not replace, the high-dimensional screening criterion; R2.2 provides
+the discovery-stage structured-null analysis.
+Evidence: `tables/R2_4_temporal_circular_shift_significance.csv` and
+`tables/R2_4_temporal_shift_design.csv`.
+
+### R2.5 — conservative external validity
+Action: Restrict claims to this four-hive historical cohort; do not claim independent
+apiary/season/device/geographic generalization or validated universal biomarkers.
+Evidence/action tracker: `textual_revision_actions.csv`.
+
+### R2.6 — MLP ~0.91
+Action: Retain MLP only as a secondary nonlinear benchmark on the cross-fold-informed atlas;
+never present it as deployment performance on a genuinely unseen colony.
+Evidence/action tracker: `textual_revision_actions.csv`.
+
+## Claim guardrail
+LR remains primary. Global-atlas results are discovery-stage. Leakage-free per-fold selectors
+are deployment-oriented. External validity and environmental/seasonal claims do not exceed the
+four-hive dataset.
+"""
+(REVIEWER_DIR / "response_to_reviewers_results_template.md").write_text(
+    response_template, encoding="utf-8"
+)
+
+display(evidence)
+print("\nFINAL STATUS")
+print(json.dumps({
+    "all_required_outputs_present_and_substantive": status["all_required_outputs_present_and_substantive"],
+    "all_qa_boolean_checks_pass": status["all_qa_boolean_checks_pass"],
+    "full_null_completed_replicates": status["full_null_completed_replicates"],
+    "full_null_final_99_complete": status["full_null_final_99_complete"],
+    "reviewer_package_ready_for_manuscript_editing": status["reviewer_package_ready_for_manuscript_editing"],
+}, indent=2))
+print("Reviewer package:", REVIEWER_DIR)

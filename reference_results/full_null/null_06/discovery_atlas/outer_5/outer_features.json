@@ -1,0 +1,7 @@
+[
+  "spec_bandwidth_0_max_MACD_Hist_deseas_rolling_mean_12h",
+  "spec_rolloff_0_max_MACD_Hist_deseas_rolling_mean_24h",
+  "spec_bandwidth_0_max_MACD_Hist_deseas_rolling_max_6h",
+  "spec_rolloff_95_0_max_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_8_skewness_MACD_Signal_deseas_rel_change_24h"
+]

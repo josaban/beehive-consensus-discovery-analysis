@@ -1,0 +1,26 @@
+{
+  "features": [
+    "delta2_10_cv_MACD_Hist_rolling_min_12h",
+    "pcen_34_std_RSI_lag_24h",
+    "mfcc_1_p10_RSI_lag_24h",
+    "delta2_4_max_RSI_lag_24h",
+    "delta2_10_cv_MACD_Hist",
+    "logmel_17_p10_RSI_lag_24h",
+    "pcen_30_monotonicity_RSI_lag_24h",
+    "delta_8_mean_RSI_lag_24h",
+    "logmel_29_p10_RSI_lag_24h",
+    "logmel_23_p10_RSI_lag_24h",
+    "spec_contrast_2_std_RSI_lag_24h",
+    "logmel_14_p10_RSI_lag_24h",
+    "pcen_32_iqr_RSI_lag_24h"
+  ],
+  "fit_hives": [
+    1,
+    5
+  ],
+  "strict_pool_size": 14429,
+  "n_selected": 13,
+  "seconds": 180.86801720014773,
+  "status": "ok",
+  "pilot": false
+}

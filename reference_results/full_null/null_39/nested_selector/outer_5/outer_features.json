@@ -1,0 +1,15 @@
+[
+  "pcen_11_min_MACD_Hist_deseas_rolling_max_24h",
+  "pcen_11_p25_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_11_min_MACD_Hist_deseas_rolling_median_24h",
+  "pcen_11_median_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_21_range_MACD_Hist_deseas_rolling_min_24h",
+  "pcen_2_mean_MACD_deseas_rolling_min_12h",
+  "pcen_22_cv_MACD_Hist_deseas_rolling_median_24h",
+  "pcen_22_iqr_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_5_p10_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_17_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_20_entropy_MACD_Hist_deseas_rolling_max_24h",
+  "rms_0_p25_MACD_deseas_rolling_min_12h",
+  "pcen_7_p10_MACD_Hist_deseas_rolling_mean_24h"
+]

@@ -1,0 +1,12 @@
+[
+  "pcen_23_autocorr_lag1_deseas_rolling_range_24h",
+  "logmel_7_slope_deseas_rolling_std_24h",
+  "logmel_6_kurtosis_deseas_rolling_range_24h",
+  "mfcc_10_p90_deseas_rolling_std_24h",
+  "logmel_7_slope_deseas_rolling_range_24h",
+  "logmel_9_skewness_deseas_rolling_range_24h",
+  "mfcc_7_p25_deseas_rolling_range_24h",
+  "logmel_8_slope_deseas_rolling_min_12h",
+  "logmel_10_skewness_deseas_rolling_range_24h",
+  "mfcc_6_p25_deseas_rolling_std_24h"
+]

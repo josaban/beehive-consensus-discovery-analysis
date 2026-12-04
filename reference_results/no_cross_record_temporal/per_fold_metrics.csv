@@ -1,0 +1,9 @@
+branch,outer_test,n_features,pilot,status
+nested_selector,1,0,False,empty_outer_selection
+nested_selector,3,0,False,empty_outer_selection
+nested_selector,4,0,False,empty_outer_selection
+nested_selector,5,0,False,empty_outer_selection
+discovery_atlas,1,0,False,empty_outer_selection
+discovery_atlas,3,0,False,empty_outer_selection
+discovery_atlas,4,0,False,empty_outer_selection
+discovery_atlas,5,0,False,empty_outer_selection

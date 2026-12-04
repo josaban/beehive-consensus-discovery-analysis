@@ -1,0 +1,27 @@
+{
+  "C_grid": [
+    0.1,
+    1.0,
+    10.0
+  ],
+  "threshold_grid": {
+    "start": 0.01,
+    "stop_inclusive": 0.99,
+    "step": 0.005,
+    "count": 197
+  },
+  "LR": {
+    "imputer": "median",
+    "scaler": "StandardScaler",
+    "class_weight": "balanced",
+    "solver": "lbfgs",
+    "max_iter": 3000,
+    "seed": 42
+  },
+  "validation": "inner LeaveOneGroupOut within outer training hives",
+  "threshold_objective": "maximize minimum inner-hive S; ties by pooled OOF S, then pooled macro-F1",
+  "hyperparameter_objective": "maximize pooled OOF S evaluated at each candidate minimax threshold",
+  "S": "macro_F1 + 0.25 * absent_F1 + 0.10 * MCC",
+  "average_precision": "non-interpolated average precision, unweighted average over held-out hives",
+  "source": "16_complete_ieee_access_revision_pipeline_EXTEND49_FINAL.ipynb, MODEL_CONFIG; bee_consensus_common.py, tune_model_inner_oof and choose_threshold"
+}

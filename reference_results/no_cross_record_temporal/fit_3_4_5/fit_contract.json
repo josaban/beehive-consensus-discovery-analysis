@@ -1,0 +1,27 @@
+{
+  "fit_hives": [
+    3,
+    4,
+    5
+  ],
+  "labels_accessed_from": [
+    3,
+    4,
+    5
+  ],
+  "pair_screening": [
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "parents_after_base_gate": 2274
+}

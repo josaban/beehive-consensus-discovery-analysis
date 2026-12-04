@@ -1,0 +1,15 @@
+[
+  "logmel_14_p25_RV_deseas_rolling_min_24h",
+  "delta_5_p25_Zscore_deseas_rolling_range_24h",
+  "delta2_1_std_Zscore_deseas_rolling_min_24h",
+  "pcen_22_p90_Zscore_deseas_rolling_min_24h",
+  "logmel_24_p75_Zscore_deseas_rolling_min_24h",
+  "delta2_1_p25_Zscore_deseas_rolling_range_24h",
+  "pcen_13_p90_Zscore_deseas_rolling_range_24h",
+  "pcen_13_p90_Zscore_deseas_rolling_max_24h",
+  "pcen_12_autocorr_lag1_Zscore_deseas_rolling_range_24h",
+  "pcen_27_std_Zscore_deseas_rolling_range_24h",
+  "delta_9_range_Zscore_deseas_rolling_min_24h",
+  "delta2_8_p90_Zscore_deseas_rolling_range_24h",
+  "delta2_2_median_Zscore_deseas_rolling_min_24h"
+]

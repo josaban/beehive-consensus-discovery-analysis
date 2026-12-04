@@ -1,0 +1,44 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "pcen_26_p90_MACD_Hist_deseas",
+      "pcen_26_p90_MACD_Hist_deseas_rolling_mean_6h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_12h",
+      "pcen_2_max_MACD_deseas_lag_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "pcen_26_p90_MACD_Hist_deseas",
+      "pcen_26_p90_MACD_Hist_deseas_rolling_mean_6h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_12h",
+      "pcen_2_max_MACD_deseas_lag_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "pcen_26_p90_MACD_Hist_deseas",
+      "pcen_26_p90_MACD_Hist_deseas_rolling_mean_6h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_12h",
+      "pcen_2_max_MACD_deseas_lag_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

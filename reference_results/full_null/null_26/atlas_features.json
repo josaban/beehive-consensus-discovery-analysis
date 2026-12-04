@@ -1,0 +1,12 @@
+[
+  "pcen_26_std_Zscore_deseas_rolling_std_24h",
+  "logmel_32_skewness_MACD_Signal_deseas_rel_change_24h",
+  "logmel_37_skewness_MACD_Signal_deseas_rel_change_24h",
+  "logmel_23_skewness_MACD_Signal_deseas_rel_change_24h",
+  "flux_0_range_MACD_Signal_deseas_rel_change_24h",
+  "logmel_31_p10_deseas_rolling_range_12h",
+  "mfcc_0_min_MACD_Signal_deseas_rel_change_24h",
+  "pcen_20_kurtosis_MACD_Signal_deseas_rel_change_24h",
+  "logmel_24_skewness_MACD_Signal_deseas_rel_change_24h",
+  "logmel_21_min_MACD_Signal_deseas_rel_change_24h"
+]

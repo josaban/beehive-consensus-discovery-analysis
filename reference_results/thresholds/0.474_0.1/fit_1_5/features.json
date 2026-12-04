@@ -1,0 +1,15 @@
+[
+  "mfcc_1_p10_RSI_deseas_lag_24h",
+  "delta2_4_max_RSI_deseas_lag_24h",
+  "mfcc_5_slope_RSI_deseas_lag_24h",
+  "delta2_3_kurtosis_RSI_deseas_lag_24h",
+  "delta_8_mean_RSI_deseas_lag_24h",
+  "pcen_30_monotonicity_RSI_deseas_lag_24h",
+  "delta2_3_std_RSI_deseas_lag_24h",
+  "delta2_10_cv_MACD_Hist_deseas_rolling_min_12h",
+  "logmel_29_p10_RSI_deseas_lag_24h",
+  "pcen_17_p90_RSI_deseas_lag_24h",
+  "pcen_12_slope_RSI_deseas_lag_24h",
+  "mfcc_2_monotonicity_MACD_deseas_lag_24h",
+  "delta_0_cv_RSI_deseas_lag_24h"
+]

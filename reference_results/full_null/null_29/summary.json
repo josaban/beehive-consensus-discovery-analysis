@@ -1,0 +1,25 @@
+{
+  "pilot": false,
+  "seconds": 6168.883073600009,
+  "signature": "0bc93e9a7d6e74fb9612a94e50cee54da6d88eb035cacb36f6b11077661bd2bc",
+  "interpretation": "Within-cohort nested selector; atlas is cross-fold-informed discovery, gap is descriptive",
+  "historical_K": 13,
+  "branches": {
+    "discovery_atlas": {
+      "complete": true,
+      "successful_folds": 4,
+      "macro_f1": 0.7385175306744789,
+      "absent_f1": 0.5508274592985738,
+      "absent_average_precision": 0.5839896082338806
+    },
+    "nested_selector": {
+      "complete": true,
+      "successful_folds": 4,
+      "macro_f1": 0.41936663081769426,
+      "absent_f1": 0.02819548872180451,
+      "absent_average_precision": 0.1178731488117518
+    }
+  },
+  "descriptive_gap": 0.31915089985678463,
+  "status": "complete"
+}

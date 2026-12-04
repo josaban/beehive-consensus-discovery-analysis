@@ -1,0 +1,15 @@
+[
+  "delta2_7_median_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_3_kurtosis_MACD_deseas_rolling_median_24h",
+  "pcen_7_std_MACD_Signal_deseas_lag_24h",
+  "pcen_7_p90_MACD_Signal_deseas_lag_24h",
+  "pcen_7_cv_MACD_deseas_lag_24h",
+  "pcen_6_skewness_MACD_Signal_deseas_rolling_min_24h",
+  "delta2_1_std_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_11_std_MACD_Signal_deseas_lag_24h",
+  "delta2_7_median_MACD_Hist_deseas_rolling_mean_12h",
+  "delta2_1_range_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_29_skewness_MACD_deseas_rolling_max_24h",
+  "pcen_3_kurtosis_MACD_Signal_deseas_lag_6h",
+  "mfcc_7_monotonicity_MACD_Hist_deseas_rolling_median_24h"
+]

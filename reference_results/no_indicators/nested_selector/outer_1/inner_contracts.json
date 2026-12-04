@@ -1,0 +1,71 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "delta_4_min_deseas_rolling_std_24h",
+      "pcen_27_p90_deseas_rolling_range_24h",
+      "logmel_8_p90_deseas_rolling_std_24h",
+      "mfcc_5_skewness_deseas_rolling_std_24h",
+      "delta_4_range_deseas_rolling_std_24h",
+      "delta_4_std_deseas_rolling_std_24h",
+      "delta_4_min_deseas_rolling_range_24h",
+      "logmel_31_slope_deseas_rolling_min_24h",
+      "pcen_8_min_deseas_rolling_mean_24h",
+      "mfcc_8_autocorr_lag1_deseas_rolling_std_24h",
+      "delta_12_p10_deseas_rolling_max_24h",
+      "delta2_6_autocorr_lag1_deseas_rolling_range_24h",
+      "logmel_11_autocorr_lag1_deseas_rolling_range_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "mfcc_5_kurtosis_deseas_rolling_std_24h",
+      "spec_contrast_3_slope_deseas_rolling_mean_24h",
+      "delta_5_autocorr_lag1_deseas_rolling_range_24h",
+      "logmel_25_autocorr_lag1_deseas_rolling_std_24h",
+      "mfcc_7_slope_deseas_rolling_range_24h",
+      "delta_0_slope_deseas_rolling_min_24h",
+      "logmel_3_p10_deseas_rolling_std_12h",
+      "logmel_28_p75_deseas_rolling_max_24h",
+      "logmel_17_autocorr_lag1_deseas_rolling_range_24h",
+      "logmel_1_range_deseas_rolling_max_24h",
+      "spec_contrast_2_iqr_deseas_rolling_std_24h",
+      "logmel_26_min_deseas_rolling_std_24h",
+      "logmel_6_median_deseas_rolling_range_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "pcen_23_autocorr_lag1_deseas_rolling_range_24h",
+      "logmel_7_slope_deseas_rolling_std_24h",
+      "logmel_6_kurtosis_deseas_rolling_range_24h",
+      "mfcc_10_p90_deseas_rolling_std_24h",
+      "logmel_7_slope_deseas_rolling_range_24h",
+      "logmel_9_skewness_deseas_rolling_range_24h",
+      "mfcc_7_p25_deseas_rolling_range_24h",
+      "logmel_8_slope_deseas_rolling_min_12h",
+      "logmel_10_skewness_deseas_rolling_range_24h",
+      "mfcc_6_p25_deseas_rolling_std_24h",
+      "logmel_29_min_deseas_rolling_range_24h",
+      "logmel_7_slope_deseas_rolling_range_12h",
+      "mfcc_6_p25_deseas_rolling_range_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  }
+]

@@ -1,0 +1,12 @@
+[
+  "delta_8_std_MACD_Signal_deseas_rolling_mean_12h",
+  "delta2_9_mean_MACD_Signal_deseas_rolling_max_12h",
+  "logmel_37_min_Zscore_deseas_rolling_min_24h",
+  "delta_8_std_MACD_deseas_rolling_max_24h",
+  "delta_8_std_MACD_Signal_deseas_rolling_min_24h",
+  "logmel_37_min_Zscore_deseas_rolling_range_24h",
+  "delta2_2_iqr_MACD_Signal_deseas_rolling_max_24h",
+  "logmel_8_slope_MACD_Signal_deseas_rolling_max_24h",
+  "delta_8_std_MACD_Signal_deseas_lag_12h",
+  "delta2_6_entropy_MACD_Signal_deseas_rolling_max_24h"
+]

@@ -1,0 +1,71 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "mfcc_2_min_RSI_deseas_lag_24h",
+      "logmel_30_monotonicity_RSI_deseas_lag_24h",
+      "pcen_21_p25_RSI_deseas_lag_24h",
+      "pcen_21_iqr_RSI_deseas_lag_24h",
+      "pcen_16_cv_RSI_deseas_lag_24h",
+      "pcen_17_median_RSI_deseas_lag_24h",
+      "logmel_31_skewness_RSI_deseas_lag_24h",
+      "logmel_16_skewness_RSI_deseas_lag_24h",
+      "logmel_24_min_RSI_deseas_lag_24h",
+      "delta2_1_mean_RSI_deseas_lag_12h",
+      "pcen_10_max_RSI_deseas_lag_24h",
+      "pcen_29_min_RSI_deseas_lag_24h",
+      "logmel_11_range_RSI_deseas_lag_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "pcen_31_min_MACD_deseas_lag_12h",
+      "flux_0_min_MACD_Signal_deseas_lag_12h",
+      "pcen_1_p75_MACD_Signal_deseas_lag_12h",
+      "pcen_32_min_MACD_deseas_lag_12h",
+      "pcen_34_min_MACD_deseas_lag_12h",
+      "pcen_2_median_MACD_deseas_rolling_max_12h",
+      "pcen_17_min_MACD_deseas_lag_12h",
+      "flux_0_std_MACD_Signal_deseas_lag_12h",
+      "flux_0_min_MACD_deseas_lag_12h",
+      "pcen_17_min_MACD_Signal_deseas_lag_12h",
+      "pcen_11_p10_MACD_Hist_deseas_rolling_mean_24h",
+      "pcen_38_min_MACD_deseas_rolling_min_24h",
+      "pcen_14_p90_MACD_Signal_deseas"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      4
+    ],
+    "features": [
+      "logmel_39_monotonicity_RSI_deseas_rolling_max_6h",
+      "pcen_11_p10_MACD_Hist_deseas_rolling_mean_24h",
+      "pcen_15_entropy_MACD_Hist_deseas_rolling_max_24h",
+      "delta2_9_monotonicity_RSI_deseas_rolling_median_12h",
+      "delta_3_mean_RSI_deseas_rolling_median_12h",
+      "delta_3_mean_RSI_deseas_rolling_mean_24h",
+      "pcen_0_autocorr_lag1_RSI_deseas_rolling_max_12h",
+      "delta_7_p75_RSI_deseas_rolling_min_24h",
+      "spec_rolloff_0_range_RSI_deseas_rolling_min_24h",
+      "delta2_12_median_RSI_deseas_rolling_min_12h",
+      "mfcc_9_median_RSI_deseas_rolling_min_24h",
+      "delta2_9_monotonicity_RSI_deseas_rolling_max_24h",
+      "spec_rolloff_0_range_RSI_deseas_rolling_min_6h"
+    ],
+    "feature_scope": "inner_training_only"
+  }
+]

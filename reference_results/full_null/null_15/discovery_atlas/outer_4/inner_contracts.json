@@ -1,0 +1,62 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "logmel_12_p90_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_30_range_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_11_entropy_MACD_Hist_deseas_rolling_max_24h",
+      "delta2_4_p75_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_6_p25_MACD_Hist_deseas_rolling_max_6h",
+      "logmel_12_p90_MACD_Hist_deseas_rolling_mean_12h",
+      "logmel_12_p90_MACD_Hist",
+      "logmel_12_p90_MACD_Hist_deseas_lag_6h",
+      "logmel_12_p90_MACD_Hist_deseas_rolling_median_6h",
+      "logmel_6_p25_MACD_Hist_deseas_rolling_min_6h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "logmel_12_p90_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_30_range_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_11_entropy_MACD_Hist_deseas_rolling_max_24h",
+      "delta2_4_p75_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_6_p25_MACD_Hist_deseas_rolling_max_6h",
+      "logmel_12_p90_MACD_Hist_deseas_rolling_mean_12h",
+      "logmel_12_p90_MACD_Hist",
+      "logmel_12_p90_MACD_Hist_deseas_lag_6h",
+      "logmel_12_p90_MACD_Hist_deseas_rolling_median_6h",
+      "logmel_6_p25_MACD_Hist_deseas_rolling_min_6h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      3
+    ],
+    "features": [
+      "logmel_12_p90_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_30_range_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_11_entropy_MACD_Hist_deseas_rolling_max_24h",
+      "delta2_4_p75_MACD_Hist_deseas_rolling_mean_24h",
+      "logmel_6_p25_MACD_Hist_deseas_rolling_max_6h",
+      "logmel_12_p90_MACD_Hist_deseas_rolling_mean_12h",
+      "logmel_12_p90_MACD_Hist",
+      "logmel_12_p90_MACD_Hist_deseas_lag_6h",
+      "logmel_12_p90_MACD_Hist_deseas_rolling_median_6h",
+      "logmel_6_p25_MACD_Hist_deseas_rolling_min_6h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

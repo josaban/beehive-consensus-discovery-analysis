@@ -1,0 +1,26 @@
+{
+  "features": [
+    "pcen_13_mean_MACD_Signal_deseas_rolling_max_24h",
+    "pcen_23_p75_MACD_deseas_rolling_max_24h",
+    "pcen_9_p75_deseas_rolling_max_24h",
+    "pcen_22_p10_MACD_deseas_rolling_max_24h",
+    "pcen_39_p10_RSI_deseas_rolling_max_24h",
+    "spec_contrast_6_min_MACD_deseas_rolling_min_24h",
+    "pcen_20_min_MACD_Signal_deseas_rolling_max_24h",
+    "spec_flatness_0_entropy_MACD_deseas_rolling_min_24h",
+    "spec_bandwidth_0_entropy_MACD_deseas_rolling_min_24h",
+    "pcen_11_mean_MACD_Signal_deseas_rolling_max_24h",
+    "pcen_22_p10_MACD_Signal",
+    "pcen_23_p75_MACD_deseas_rolling_max_12h",
+    "pcen_21_min_deseas_rolling_max_24h"
+  ],
+  "fit_hives": [
+    1,
+    5
+  ],
+  "strict_pool_size": 8825,
+  "n_selected": 13,
+  "seconds": 376.0294605998788,
+  "status": "ok",
+  "pilot": false
+}

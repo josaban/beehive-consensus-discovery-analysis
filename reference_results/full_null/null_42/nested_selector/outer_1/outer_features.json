@@ -1,0 +1,15 @@
+[
+  "pcen_22_slope_MACD_deseas_lag_24h",
+  "pcen_32_min_RSI_deseas_rolling_median_6h",
+  "flux_0_p90_MACD_Signal_deseas_lag_12h",
+  "pcen_32_min_RSI_deseas",
+  "pcen_33_min_RSI_deseas_rolling_mean_6h",
+  "delta_11_monotonicity_MACD_Hist_deseas_lag_24h",
+  "mfcc_11_median_MACD_Signal_deseas_rel_change_24h",
+  "pcen_8_p90_RSI_deseas_rolling_mean_6h",
+  "pcen_33_min_RSI_deseas_rolling_mean_12h",
+  "delta2_11_median_MACD_Signal_deseas_rel_change_24h",
+  "mfcc_12_min_MACD_Signal_deseas_rel_change_24h",
+  "spec_rolloff_0_monotonicity_MACD_deseas_rolling_std_24h",
+  "flux_0_p90_MACD_Signal_deseas_lag_6h"
+]

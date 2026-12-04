@@ -1,0 +1,15 @@
+[
+  "mfcc_1_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_36_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_23_std_MACD_deseas_rolling_min_12h",
+  "logmel_24_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_23_std_MACD_deseas_lag_6h",
+  "pcen_23_std_MACD_Signal_deseas",
+  "spec_centroid_0_monotonicity_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_26_entropy_MACD_Signal_deseas_rel_change_24h",
+  "delta_7_range_RSI_deseas_rolling_min_24h",
+  "logmel_15_p10_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_39_autocorr_lag1_MACD_Hist_deseas_rolling_min_24h",
+  "spec_rolloff_0_monotonicity_RSI_deseas_rolling_min_24h",
+  "delta2_5_std_MACD_Hist_deseas_rolling_max_24h"
+]

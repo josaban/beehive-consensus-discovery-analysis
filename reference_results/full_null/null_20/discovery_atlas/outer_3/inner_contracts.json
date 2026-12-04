@@ -1,0 +1,35 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "delta2_11_std_MACD_Hist_deseas_rolling_mean_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "delta2_11_std_MACD_Hist_deseas_rolling_mean_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      4
+    ],
+    "features": [
+      "delta2_11_std_MACD_Hist_deseas_rolling_mean_12h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

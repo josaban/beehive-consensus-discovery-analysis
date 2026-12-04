@@ -1,0 +1,22 @@
+{
+  "branch": "nested_selector",
+  "outer_test": 5,
+  "n_features": 13,
+  "pilot": false,
+  "status": "ok",
+  "C": 1.0,
+  "threshold": 0.01,
+  "n": 97,
+  "absent_TP": 0,
+  "absent_FN": 25,
+  "absent_FP": 24,
+  "absent_TN": 48,
+  "macro_f1": 0.3310344827586207,
+  "absent_f1": 0.0,
+  "present_f1": 0.6620689655172414,
+  "mcc": -0.33786868919974294,
+  "absent_precision": 0.0,
+  "absent_recall": 0.0,
+  "score": 0.2972476138386464,
+  "absent_average_precision": 0.19585321544899448
+}

@@ -1,0 +1,21 @@
+{
+  "replicate": 23,
+  "shift_hive_1": 29,
+  "shift_hive_3": 67,
+  "shift_hive_4": 161,
+  "shift_hive_5": 93,
+  "n_4of4_preprune": 0,
+  "n_postprune": 0,
+  "atlas_macro_f1_raw": null,
+  "matched_macro_f1_raw": 0.45252480732481715,
+  "atlas_absent_f1_raw": null,
+  "matched_absent_f1_raw": 0.0,
+  "atlas_pipeline_score": 0.0,
+  "matched_pipeline_score": 0.45252480732481715,
+  "valid_complete_atlas": false,
+  "valid_complete_matched": true,
+  "status": "completed_with_undefined_models",
+  "pipeline_seconds": 6206.105140199885,
+  "error": null,
+  "elapsed_seconds": 6208.706647600047
+}

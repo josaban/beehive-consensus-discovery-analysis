@@ -1,0 +1,12 @@
+[
+  "pcen_26_autocorr_lag1_MACD_lag_24h",
+  "mfcc_4_p90_MACD_lag_24h",
+  "logmel_38_autocorr_lag1_MACD_lag_24h",
+  "pcen_39_iqr_MACD_lag_24h",
+  "spec_contrast_5_iqr_MACD_lag_24h",
+  "delta2_2_autocorr_lag1_MACD_lag_24h",
+  "spec_centroid_0_std_MACD_lag_24h",
+  "mfcc_11_max_MACD_lag_24h",
+  "pcen_38_iqr_MACD_lag_24h",
+  "spec_contrast_3_median_MACD"
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "delta_4_range_MACD_rolling_min_24h",
+      "pcen_2_max_MACD_Signal_lag_24h",
+      "pcen_1_mean_MACD_Hist_rolling_median_24h",
+      "delta_5_p75_MACD_Hist",
+      "delta_5_iqr_MACD_Hist_rolling_median_6h",
+      "logmel_6_max_MACD_lag_24h",
+      "zcr_0_p90_MACD_Signal_rel_change_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "delta_4_range_MACD_rolling_min_24h",
+      "pcen_2_max_MACD_Signal_lag_24h",
+      "pcen_1_mean_MACD_Hist_rolling_median_24h",
+      "delta_5_p75_MACD_Hist",
+      "delta_5_iqr_MACD_Hist_rolling_median_6h",
+      "logmel_6_max_MACD_lag_24h",
+      "zcr_0_p90_MACD_Signal_rel_change_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      4
+    ],
+    "features": [
+      "delta_4_range_MACD_rolling_min_24h",
+      "pcen_2_max_MACD_Signal_lag_24h",
+      "pcen_1_mean_MACD_Hist_rolling_median_24h",
+      "delta_5_p75_MACD_Hist",
+      "delta_5_iqr_MACD_Hist_rolling_median_6h",
+      "logmel_6_max_MACD_lag_24h",
+      "zcr_0_p90_MACD_Signal_rel_change_12h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

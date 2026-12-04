@@ -1,0 +1,12 @@
+[
+  "pcen_28_p90_MACD_deseas_lag_24h",
+  "logmel_38_autocorr_lag1_MACD_deseas_lag_24h",
+  "delta_8_p75_MACD_deseas_lag_24h",
+  "logmel_27_p10_MACD_deseas_lag_24h",
+  "delta_1_autocorr_lag1_MACD_deseas_lag_24h",
+  "delta_0_iqr_MACD_deseas_lag_24h",
+  "pcen_26_autocorr_lag1_MACD_deseas_lag_24h",
+  "logmel_0_p10_MACD_deseas_lag_24h",
+  "mfcc_11_max_MACD_deseas_lag_24h",
+  "logmel_26_median_MACD_deseas_lag_24h"
+]

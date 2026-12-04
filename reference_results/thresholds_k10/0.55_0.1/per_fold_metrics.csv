@@ -1,0 +1,9 @@
+branch,outer_test,n_features,pilot,status,C,threshold,n,absent_TP,absent_FN,absent_FP,absent_TN,macro_f1,absent_f1,present_f1,mcc,absent_precision,absent_recall,score,absent_average_precision
+nested_selector,1,10,False,ok,1.0,0.015,492.0,30.0,23.0,56.0,383.0,0.6690817759993188,0.4316546762589928,0.906508875739645,0.3579339407121328,0.3488372093023256,0.5660377358490566,0.8127888391352803,0.2974937281201243
+nested_selector,3,10,False,ok,10.0,0.915,189.0,0.0,27.0,4.0,158.0,0.4553314121037464,0.0,0.9106628242074928,-0.06003002251876642,0.0,0.0,0.4493284098518697,0.19561988510933373
+nested_selector,4,10,False,ok,0.1,0.01,444.0,0.0,53.0,24.0,367.0,0.4525277435265105,0.0,0.905055487053021,-0.08800969820675192,0.0,0.0,0.4437267737058353,0.17445455780251246
+nested_selector,5,10,False,ok,10.0,0.97,97.0,0.0,25.0,0.0,72.0,0.4260355029585799,0.0,0.8520710059171598,0.0,,0.0,0.4260355029585799,0.8081176994033904
+discovery_atlas,1,0,False,empty_outer_selection,,,,,,,,,,,,,,,
+discovery_atlas,3,0,False,empty_outer_selection,,,,,,,,,,,,,,,
+discovery_atlas,4,0,False,empty_outer_selection,,,,,,,,,,,,,,,
+discovery_atlas,5,0,False,empty_outer_selection,,,,,,,,,,,,,,,

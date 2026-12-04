@@ -1,0 +1,15 @@
+[
+  "logmel_10_iqr_deseas_rolling_min_24h",
+  "pcen_9_p10_Zscore_deseas_rolling_range_24h",
+  "pcen_13_p90_Zscore_deseas_rolling_max_24h",
+  "logmel_10_iqr_deseas_rolling_range_12h",
+  "logmel_10_iqr_deseas_rolling_range_24h",
+  "spec_contrast_3_autocorr_lag1_Zscore_deseas_rolling_range_24h",
+  "logmel_20_autocorr_lag1_Zscore_deseas_rolling_min_24h",
+  "delta2_5_slope_Zscore_deseas_rolling_range_24h",
+  "logmel_10_iqr_deseas_rolling_min_12h",
+  "delta2_2_monotonicity_Zscore_deseas_rolling_range_24h",
+  "pcen_15_std_Zscore_deseas_rolling_range_24h",
+  "delta2_1_p25_Zscore_deseas_rolling_range_24h",
+  "mfcc_9_entropy_MACD_deseas_rolling_range_24h"
+]

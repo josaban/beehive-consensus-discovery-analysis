@@ -1,0 +1,2 @@
+feature,support,delta_min,delta_max,effect_worst,effect_mean,hive_worst,hive_mean,margin
+delta2_11_std_MACD_Hist_deseas_rolling_mean_12h,4,0.509966499162479,0.684922244759973,0.509966499162479,0.5407157912920808,0.1018814003334127,0.046531458586844,0.3681511026125

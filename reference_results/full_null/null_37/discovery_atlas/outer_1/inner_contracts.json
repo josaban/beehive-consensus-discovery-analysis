@@ -1,0 +1,38 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "logmel_34_p25_MACD_Signal_deseas_rel_change_24h",
+      "pcen_1_slope_MACD_Hist_deseas_lag_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "logmel_34_p25_MACD_Signal_deseas_rel_change_24h",
+      "pcen_1_slope_MACD_Hist_deseas_lag_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "logmel_34_p25_MACD_Signal_deseas_rel_change_24h",
+      "pcen_1_slope_MACD_Hist_deseas_lag_12h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

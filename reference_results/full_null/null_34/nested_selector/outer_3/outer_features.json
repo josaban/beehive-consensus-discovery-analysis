@@ -1,0 +1,15 @@
+[
+  "pcen_24_slope_MACD_Signal_deseas_rolling_max_12h",
+  "pcen_23_slope_MACD_Signal_deseas_lag_12h",
+  "pcen_23_slope_MACD_deseas_lag_12h",
+  "pcen_2_mean_MACD_deseas_lag_12h",
+  "delta_9_median_MACD_deseas_rolling_max_24h",
+  "mfcc_6_entropy_Zscore_deseas_rolling_min_24h",
+  "pcen_24_slope_MACD_deseas_rolling_min_12h",
+  "mfcc_4_range_RSI_deseas_rolling_min_24h",
+  "rms_0_p25_MACD_deseas_lag_12h",
+  "rms_0_p10_MACD_Signal_deseas_lag_12h",
+  "delta2_9_monotonicity_deseas_rolling_min_24h",
+  "logmel_0_p10_MACD_deseas_rolling_min_6h",
+  "pcen_9_p10_RSI_deseas_rolling_max_24h"
+]

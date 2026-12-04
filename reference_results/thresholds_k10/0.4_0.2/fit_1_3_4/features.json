@@ -1,0 +1,12 @@
+[
+  "delta_5_p25_MACD_Signal_deseas_rolling_min_24h",
+  "delta2_6_entropy_MACD_Signal_deseas_rolling_max_24h",
+  "spec_contrast_4_autocorr_lag1_MACD_Signal_deseas_rolling_min_24h",
+  "delta_5_kurtosis_MACD_Signal_deseas_rolling_max_12h",
+  "mfcc_11_median_MACD_Signal_deseas_rolling_max_24h",
+  "delta_5_p25_MACD_Signal_deseas_lag_12h",
+  "spec_contrast_4_autocorr_lag1_MACD_Signal_deseas_lag_12h",
+  "logmel_21_monotonicity_MACD_Signal_deseas_rolling_mean_24h",
+  "logmel_8_slope_MACD_Signal_deseas_rolling_max_12h",
+  "spec_contrast_4_autocorr_lag1_MACD_deseas_lag_24h"
+]

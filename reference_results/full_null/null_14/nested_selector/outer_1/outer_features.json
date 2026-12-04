@@ -1,0 +1,15 @@
+[
+  "pcen_26_kurtosis_RSI_deseas_rolling_mean_12h",
+  "pcen_26_kurtosis_RSI_deseas_rolling_mean_6h",
+  "pcen_16_p90_MACD_Hist_deseas_rolling_max_24h",
+  "pcen_4_cv_RSI_deseas_rolling_median_24h",
+  "pcen_19_p90_RSI_deseas_rolling_median_12h",
+  "pcen_39_std_RSI_deseas_rolling_median_12h",
+  "pcen_7_skewness_RSI_deseas_rolling_mean_12h",
+  "pcen_30_skewness_RSI_deseas_rolling_mean_12h",
+  "pcen_32_skewness_RSI_deseas_rolling_mean_12h",
+  "pcen_19_p90_RSI_deseas_rolling_mean_6h",
+  "pcen_39_std_RSI_deseas_rolling_median_6h",
+  "pcen_32_skewness_RSI_deseas_rolling_max_6h",
+  "pcen_2_p90_RSI_deseas_rolling_max_24h"
+]

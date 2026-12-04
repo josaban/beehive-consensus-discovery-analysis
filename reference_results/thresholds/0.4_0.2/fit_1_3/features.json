@@ -1,0 +1,15 @@
+[
+  "pcen_19_autocorr_lag1_MACD_Signal_deseas_rolling_mean_24h",
+  "delta2_8_autocorr_lag1_MACD_Signal_deseas_rolling_max_12h",
+  "logmel_21_monotonicity_MACD_Signal_deseas_rolling_mean_24h",
+  "logmel_15_p75_MACD_Signal_deseas_rolling_max_24h",
+  "mfcc_5_iqr_MACD_Signal_deseas_rolling_min_24h",
+  "logmel_33_median_MACD_deseas_rolling_min_24h",
+  "pcen_26_slope_MACD_Signal_deseas_rolling_max_24h",
+  "logmel_17_median_MACD_deseas_rolling_min_24h",
+  "delta_12_skewness_MACD_deseas_rolling_max_24h",
+  "spec_flatness_0_range_Zscore_deseas_rolling_max_24h",
+  "delta2_6_entropy_MACD_Signal_deseas_rolling_min_24h",
+  "delta2_2_median_MACD_deseas_rolling_min_24h",
+  "pcen_18_entropy_MACD_deseas_rolling_max_24h"
+]

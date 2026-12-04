@@ -1,0 +1,21 @@
+{
+  "replicate": 5,
+  "shift_hive_1": 76,
+  "shift_hive_3": 140,
+  "shift_hive_4": 48,
+  "shift_hive_5": 8,
+  "n_4of4_preprune": 13,
+  "n_postprune": 10,
+  "atlas_macro_f1_raw": 0.7574663592669751,
+  "matched_macro_f1_raw": 0.4506797424669027,
+  "atlas_absent_f1_raw": 0.6147290586478369,
+  "matched_absent_f1_raw": 0.0,
+  "atlas_pipeline_score": 0.7574663592669751,
+  "matched_pipeline_score": 0.4506797424669027,
+  "valid_complete_atlas": true,
+  "valid_complete_matched": true,
+  "status": "complete",
+  "pipeline_seconds": 5392.718255900079,
+  "error": null,
+  "elapsed_seconds": 5394.638265799964
+}

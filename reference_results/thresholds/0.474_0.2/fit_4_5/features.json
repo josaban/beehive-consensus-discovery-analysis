@@ -1,0 +1,15 @@
+[
+  "pcen_26_autocorr_lag1_MACD_deseas_lag_24h",
+  "delta_2_min_MACD_deseas_lag_24h",
+  "logmel_26_median_MACD_deseas_lag_24h",
+  "mfcc_4_p90_MACD_deseas_lag_24h",
+  "delta_11_median_MACD_deseas_lag_24h",
+  "mfcc_11_max_MACD_deseas_lag_24h",
+  "delta2_2_autocorr_lag1_MACD_deseas_lag_24h",
+  "logmel_35_autocorr_lag1_MACD_deseas_lag_24h",
+  "delta_6_slope_MACD_deseas_lag_24h",
+  "spec_centroid_0_std_MACD_deseas_lag_24h",
+  "delta_4_min_MACD_Hist_deseas_rolling_max_24h",
+  "zcr_0_cv_MACD_deseas_lag_24h",
+  "pcen_27_p90_deseas_rolling_std_24h"
+]

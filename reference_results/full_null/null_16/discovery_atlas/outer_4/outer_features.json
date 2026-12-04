@@ -1,0 +1,22 @@
+[
+  "logmel_11_range_RSI_deseas_rolling_mean_24h",
+  "spec_centroid_0_monotonicity_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_18_monotonicity_RSI_deseas_rolling_max_12h",
+  "logmel_15_p10_MACD_Hist_deseas_rolling_mean_24h",
+  "delta2_3_autocorr_lag1_RSI_deseas_rolling_max_24h",
+  "delta2_8_mean_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_18_iqr_RSI_deseas_rolling_median_12h",
+  "logmel_39_median_RSI_deseas_rolling_median_12h",
+  "logmel_8_monotonicity_MACD_Hist_deseas_rolling_median_24h",
+  "pcen_26_range_MACD_Signal_deseas_rel_change_24h",
+  "spec_centroid_0_monotonicity_MACD_Hist_deseas_rolling_mean_12h",
+  "logmel_31_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "spec_centroid_0_monotonicity_MACD_Hist_deseas_rolling_median_6h",
+  "logmel_13_median_MACD_Hist_deseas_rolling_mean_12h",
+  "pcen_25_range_MACD_Signal_deseas_rel_change_24h",
+  "mfcc_10_p90_RSI_deseas_rolling_max_12h",
+  "logmel_32_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_29_kurtosis_RSI_deseas_rolling_max_6h",
+  "logmel_24_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+  "pcen_36_iqr_MACD_Hist_deseas_lag_12h"
+]

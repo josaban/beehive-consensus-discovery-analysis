@@ -1,0 +1,10 @@
+{
+  "metadata_rows": 1275,
+  "retained": 1222,
+  "excluded": 53,
+  "excluded_missing_label": 0,
+  "retained_labels_match": true,
+  "retained_base_values_match": true,
+  "screenable_base_count": 2274,
+  "nonfinite_initial_values": []
+}

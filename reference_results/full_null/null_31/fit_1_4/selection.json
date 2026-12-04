@@ -1,0 +1,26 @@
+{
+  "features": [
+    "logmel_18_entropy_MACD_Signal_deseas_rolling_range_24h",
+    "logmel_22_p90_MACD_Signal_deseas_rolling_range_24h",
+    "logmel_30_p10_MACD_Signal_deseas_rolling_range_24h",
+    "mfcc_12_p75_MACD_Signal_deseas_rolling_max_24h",
+    "logmel_33_iqr_MACD_Signal_deseas_rolling_std_24h",
+    "delta_9_kurtosis_MACD_Signal_deseas_rolling_range_24h",
+    "logmel_18_range_MACD_Signal_deseas_rolling_range_24h",
+    "spec_contrast_5_range_MACD_Signal_deseas_rolling_range_24h",
+    "mfcc_0_iqr_MACD_Signal_deseas_rolling_std_24h",
+    "pcen_9_monotonicity_MACD_Signal_deseas_rolling_range_24h",
+    "logmel_27_entropy_MACD_Signal_deseas_rolling_range_24h",
+    "logmel_18_entropy_MACD_Signal_deseas_rolling_std_12h",
+    "mfcc_2_p10_MACD_deseas_rolling_min_24h"
+  ],
+  "fit_hives": [
+    1,
+    4
+  ],
+  "strict_pool_size": 14836,
+  "n_selected": 13,
+  "seconds": 432.6173843999859,
+  "status": "ok",
+  "pilot": false
+}

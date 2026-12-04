@@ -1,0 +1,53 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "spec_contrast_6_kurtosis_MACD_deseas_rel_change_24h",
+      "pcen_12_entropy_MACD_Signal_deseas_rel_change_24h",
+      "spec_contrast_6_skewness_MACD_deseas_rel_change_24h",
+      "pcen_16_slope_MACD_Signal_deseas_rel_change_24h",
+      "spec_bandwidth_0_entropy_MACD_Signal_deseas_rel_change_24h",
+      "spec_centroid_0_skewness_MACD_Hist_deseas_rolling_mean_24h",
+      "spec_rolloff_0_kurtosis_MACD_deseas_rel_change_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "spec_contrast_6_kurtosis_MACD_deseas_rel_change_24h",
+      "pcen_12_entropy_MACD_Signal_deseas_rel_change_24h",
+      "spec_contrast_6_skewness_MACD_deseas_rel_change_24h",
+      "pcen_16_slope_MACD_Signal_deseas_rel_change_24h",
+      "spec_bandwidth_0_entropy_MACD_Signal_deseas_rel_change_24h",
+      "spec_centroid_0_skewness_MACD_Hist_deseas_rolling_mean_24h",
+      "spec_rolloff_0_kurtosis_MACD_deseas_rel_change_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      3
+    ],
+    "features": [
+      "spec_contrast_6_kurtosis_MACD_deseas_rel_change_24h",
+      "pcen_12_entropy_MACD_Signal_deseas_rel_change_24h",
+      "spec_contrast_6_skewness_MACD_deseas_rel_change_24h",
+      "pcen_16_slope_MACD_Signal_deseas_rel_change_24h",
+      "spec_bandwidth_0_entropy_MACD_Signal_deseas_rel_change_24h",
+      "spec_centroid_0_skewness_MACD_Hist_deseas_rolling_mean_24h",
+      "spec_rolloff_0_kurtosis_MACD_deseas_rel_change_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

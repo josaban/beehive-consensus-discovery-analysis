@@ -1,0 +1,123 @@
+{
+  "fit": [
+    3,
+    5
+  ],
+  "strict_pool": 21301,
+  "shortlist": [
+    "mfcc_5_kurtosis_deseas_rolling_std_24h",
+    "delta_12_range_MACD_Hist_deseas_rolling_mean_24h",
+    "logmel_29_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+    "logmel_1_min_RV_deseas_rolling_max_24h",
+    "mfcc_5_kurtosis_RV_deseas_rolling_mean_24h",
+    "logmel_15_min_RV_deseas_rolling_range_24h",
+    "delta_10_p10_RV_deseas_rolling_range_24h",
+    "logmel_8_min_RV_deseas_rolling_range_24h",
+    "logmel_22_min_RV_deseas_rolling_range_24h",
+    "logmel_4_min_RV_deseas_rolling_range_24h",
+    "logmel_10_min_RV_deseas_rolling_max_24h",
+    "logmel_0_skewness_RV_deseas_rolling_range_24h",
+    "logmel_7_p25_RSI_deseas_rolling_max_12h",
+    "rms_0_cv_MACD_deseas_rolling_max_24h",
+    "logmel_19_autocorr_lag1_MACD_Hist_deseas_rolling_max_24h",
+    "logmel_9_kurtosis_RV_deseas_rolling_range_24h",
+    "logmel_18_min_RV_deseas_rolling_max_24h",
+    "logmel_22_kurtosis_RV_deseas_rolling_std_24h",
+    "spec_flatness_0_min_Zscore_deseas_rolling_max_24h",
+    "logmel_7_min_RV_deseas_rolling_max_24h",
+    "mfcc_9_median_RSI_deseas_rolling_max_12h",
+    "logmel_18_iqr_MACD_Hist_deseas_rolling_mean_24h",
+    "logmel_5_min_RV_deseas_rolling_max_24h",
+    "logmel_2_min_RV_deseas_rolling_max_24h",
+    "logmel_17_autocorr_lag1_MACD_Hist_deseas_rolling_max_24h",
+    "logmel_2_kurtosis_RV_deseas_rolling_range_24h",
+    "logmel_1_skewness_RV_deseas_rolling_max_24h",
+    "logmel_16_min_RV_deseas_rolling_max_24h",
+    "logmel_1_kurtosis_RV_deseas_rolling_max_24h",
+    "logmel_20_min_RV_deseas_rolling_range_24h",
+    "logmel_10_skewness_RV_deseas_rolling_std_24h",
+    "logmel_1_min_RV_deseas_rolling_std_24h",
+    "logmel_25_min_RV_deseas_rolling_range_24h",
+    "delta2_0_p25_MACD_Hist_deseas_rolling_max_24h",
+    "spec_contrast_3_slope_deseas_rolling_mean_24h",
+    "delta_5_iqr_MACD_Hist_deseas_rolling_max_24h",
+    "logmel_12_skewness_RV_deseas_rolling_max_24h",
+    "mfcc_8_min_RSI_deseas_rolling_max_24h",
+    "delta_5_autocorr_lag1_deseas_rolling_range_24h",
+    "logmel_39_autocorr_lag1_MACD_Hist_deseas_rolling_max_24h",
+    "pcen_6_cv_MACD_Hist_deseas_rolling_mean_12h",
+    "delta2_8_cv_MACD_Hist",
+    "logmel_25_autocorr_lag1_deseas_rolling_std_24h",
+    "delta2_8_autocorr_lag1_MACD_Hist_deseas_rolling_max_24h",
+    "delta_2_autocorr_lag1_MACD_deseas_rolling_max_24h",
+    "delta_12_std_MACD_deseas_rolling_min_6h",
+    "pcen_13_autocorr_lag1_RV_deseas_rolling_max_24h",
+    "spec_contrast_3_p75_Zscore_deseas_rolling_min_24h",
+    "spec_rolloff_0_kurtosis_Zscore_deseas_rolling_std_24h",
+    "pcen_11_mean_Zscore_deseas_rolling_std_24h"
+  ],
+  "features": [
+    "delta2_0_p25_MACD_Hist_deseas_rolling_max_24h",
+    "logmel_10_skewness_RV_deseas_rolling_std_24h",
+    "mfcc_5_kurtosis_deseas_rolling_std_24h",
+    "delta_12_range_MACD_Hist_deseas_rolling_mean_24h",
+    "logmel_29_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h",
+    "logmel_18_min_RV_deseas_rolling_max_24h",
+    "logmel_7_p25_RSI_deseas_rolling_max_12h",
+    "mfcc_5_kurtosis_RV_deseas_rolling_mean_24h",
+    "rms_0_cv_MACD_deseas_rolling_max_24h",
+    "logmel_8_min_RV_deseas_rolling_range_24h"
+  ],
+  "trace": [
+    {
+      "step": 1,
+      "score": 0.9880684188569044,
+      "feature": "delta2_0_p25_MACD_Hist_deseas_rolling_max_24h"
+    },
+    {
+      "step": 2,
+      "score": 1.0,
+      "feature": "logmel_10_skewness_RV_deseas_rolling_std_24h"
+    },
+    {
+      "step": 3,
+      "score": 1.0,
+      "feature": "mfcc_5_kurtosis_deseas_rolling_std_24h"
+    },
+    {
+      "step": 4,
+      "score": 1.0,
+      "feature": "delta_12_range_MACD_Hist_deseas_rolling_mean_24h"
+    },
+    {
+      "step": 5,
+      "score": 1.0,
+      "feature": "logmel_29_autocorr_lag1_MACD_Hist_deseas_rolling_mean_24h"
+    },
+    {
+      "step": 6,
+      "score": 1.0,
+      "feature": "logmel_18_min_RV_deseas_rolling_max_24h"
+    },
+    {
+      "step": 7,
+      "score": 1.0,
+      "feature": "logmel_7_p25_RSI_deseas_rolling_max_12h"
+    },
+    {
+      "step": 8,
+      "score": 1.0,
+      "feature": "mfcc_5_kurtosis_RV_deseas_rolling_mean_24h"
+    },
+    {
+      "step": 9,
+      "score": 1.0,
+      "feature": "rms_0_cv_MACD_deseas_rolling_max_24h"
+    },
+    {
+      "step": 10,
+      "score": 1.0,
+      "feature": "logmel_8_min_RV_deseas_rolling_range_24h"
+    }
+  ]
+}

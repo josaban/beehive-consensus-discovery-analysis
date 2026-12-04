@@ -1,0 +1,71 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "pcen_1_mean_MACD_deseas_rolling_min_12h",
+      "logmel_3_monotonicity_MACD_Signal_deseas_lag_12h",
+      "pcen_1_mean_MACD_deseas_rolling_median_24h",
+      "pcen_1_mean_MACD_deseas_rolling_max_12h",
+      "pcen_1_mean_MACD_Signal",
+      "pcen_1_mean_MACD_deseas_rolling_max_24h",
+      "pcen_18_std_RV_deseas_rolling_min_24h",
+      "pcen_32_min_RSI_deseas_rolling_mean_24h",
+      "delta_1_mean_RSI_deseas_rolling_median_24h",
+      "rms_0_p75_Zscore_deseas_rolling_min_24h",
+      "pcen_4_kurtosis_deseas_rolling_max_24h",
+      "pcen_30_p75_MACD_deseas_rolling_min_12h",
+      "pcen_14_p90_MACD_deseas_rolling_max_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "mfcc_0_range_MACD_Signal_deseas_rolling_min_24h",
+      "pcen_21_slope_MACD_Signal_deseas_rel_change_12h",
+      "delta2_5_mean_RV_deseas_rolling_max_24h",
+      "pcen_25_median_MACD_Signal_deseas_rel_change_12h",
+      "pcen_25_p10_MACD_Signal_deseas_lag_24h",
+      "pcen_35_iqr_deseas_rolling_std_24h",
+      "logmel_16_range_deseas_rolling_std_12h",
+      "logmel_13_max_Zscore_deseas_rolling_range_24h",
+      "delta_1_max_Zscore_deseas_rolling_range_24h",
+      "delta_10_range_Zscore_deseas_rolling_max_24h",
+      "delta2_6_cv_deseas_rolling_range_24h",
+      "logmel_13_max_Zscore_deseas_rolling_max_24h",
+      "pcen_25_monotonicity_Zscore_deseas_rolling_max_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "spec_contrast_3_p10_RSI_deseas_rolling_mean_24h",
+      "pcen_25_p75_MACD",
+      "pcen_25_p75_MACD_deseas_rolling_mean_6h",
+      "mfcc_8_p75_RSI_deseas_lag_24h",
+      "spec_contrast_2_p90_MACD_deseas_lag_12h",
+      "delta_2_monotonicity_RSI_deseas_lag_24h",
+      "spec_contrast_2_mean_MACD_deseas_rolling_max_12h",
+      "spec_contrast_3_p10_RSI_deseas_rolling_mean_12h",
+      "logmel_35_median_RSI_deseas_lag_24h",
+      "pcen_25_p75_MACD_deseas",
+      "pcen_8_p10_RSI_deseas_rolling_mean_24h",
+      "pcen_32_min_RSI_deseas_rolling_mean_24h",
+      "pcen_25_p75_MACD_deseas_rolling_median_24h"
+    ],
+    "feature_scope": "inner_training_only"
+  }
+]

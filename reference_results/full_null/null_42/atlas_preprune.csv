@@ -1,0 +1,2 @@
+feature,support,delta_min,delta_max,effect_worst,effect_mean,hive_worst,hive_mean,margin
+logmel_39_iqr_MACD_Signal_deseas_rel_change_24h,4,0.5083694605009634,0.6674436674436675,0.5083694605009634,0.5316297195302708,0.0477781490143669,0.029751963770563074,0.4462725656247992

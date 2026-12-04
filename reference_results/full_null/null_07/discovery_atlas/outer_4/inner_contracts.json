@@ -1,0 +1,50 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "pcen_7_range_MACD_Signal_deseas",
+      "spec_contrast_5_entropy_MACD_deseas_rolling_std_24h",
+      "pcen_7_range_MACD_deseas",
+      "delta_12_monotonicity_MACD_Hist_deseas_lag_24h",
+      "spec_rolloff_0_mean_MACD_Hist_deseas_rolling_max_12h",
+      "pcen_6_median_MACD_deseas_rolling_mean_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "pcen_7_range_MACD_Signal_deseas",
+      "spec_contrast_5_entropy_MACD_deseas_rolling_std_24h",
+      "pcen_7_range_MACD_deseas",
+      "delta_12_monotonicity_MACD_Hist_deseas_lag_24h",
+      "spec_rolloff_0_mean_MACD_Hist_deseas_rolling_max_12h",
+      "pcen_6_median_MACD_deseas_rolling_mean_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      3
+    ],
+    "features": [
+      "pcen_7_range_MACD_Signal_deseas",
+      "spec_contrast_5_entropy_MACD_deseas_rolling_std_24h",
+      "pcen_7_range_MACD_deseas",
+      "delta_12_monotonicity_MACD_Hist_deseas_lag_24h",
+      "spec_rolloff_0_mean_MACD_Hist_deseas_rolling_max_12h",
+      "pcen_6_median_MACD_deseas_rolling_mean_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

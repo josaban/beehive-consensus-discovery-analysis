@@ -1,0 +1,12 @@
+[
+  "delta_5_std_MACD_Signal_rolling_median_24h",
+  "spec_contrast_4_autocorr_lag1_MACD_Signal_rolling_max_12h",
+  "pcen_34_autocorr_lag1_MACD_Signal_rolling_min_12h",
+  "logmel_36_p10_MACD_Signal_rolling_max_6h",
+  "delta_5_p25_MACD_Signal_lag_12h",
+  "delta_5_p25_MACD_Signal_rolling_median_24h",
+  "delta_1_iqr_MACD_Signal_lag_6h",
+  "delta_1_std_MACD_Signal_rolling_mean_24h",
+  "logmel_10_entropy_MACD_Signal_rolling_min_12h",
+  "mfcc_1_autocorr_lag1_MACD_Signal_rolling_max_12h"
+]

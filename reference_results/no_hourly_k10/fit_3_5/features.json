@@ -1,0 +1,12 @@
+[
+  "pcen_2_cv_RSI_rolling_max_24h",
+  "logmel_31_p25_RSI_rolling_max_24h",
+  "pcen_32_p25_RSI_rolling_max_24h",
+  "logmel_7_p25_RSI_rolling_max_12h",
+  "pcen_7_p75_MACD_rel_change_24h",
+  "logmel_35_p75_RSI_rolling_max_24h",
+  "pcen_30_p75_RSI_rolling_max_24h",
+  "delta2_11_median_RSI_rolling_mean_12h",
+  "logmel_11_p10_MACD_Hist_rolling_max_24h",
+  "logmel_29_autocorr_lag1_MACD_Hist_rolling_mean_24h"
+]

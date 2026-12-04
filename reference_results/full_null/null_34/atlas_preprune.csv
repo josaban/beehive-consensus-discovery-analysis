@@ -1,0 +1,2 @@
+feature,support,delta_min,delta_max,effect_worst,effect_mean,hive_worst,hive_mean,margin
+logmel_4_monotonicity_deseas_rolling_range_12h,4,-0.7292934415145369,-0.4794282447112635,0.4794282447112635,0.49905159659522863,0.1396416573348264,0.06513386365894115,0.2667745339541656

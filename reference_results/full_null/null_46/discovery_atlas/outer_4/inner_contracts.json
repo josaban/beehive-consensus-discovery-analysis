@@ -1,0 +1,41 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "pcen_10_p25_MACD_Signal_deseas_rolling_min_24h",
+      "pcen_1_iqr_MACD_Hist_deseas_rolling_mean_24h",
+      "mfcc_11_max_RSI_deseas_rolling_min_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "pcen_10_p25_MACD_Signal_deseas_rolling_min_24h",
+      "pcen_1_iqr_MACD_Hist_deseas_rolling_mean_24h",
+      "mfcc_11_max_RSI_deseas_rolling_min_12h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      3
+    ],
+    "features": [
+      "pcen_10_p25_MACD_Signal_deseas_rolling_min_24h",
+      "pcen_1_iqr_MACD_Hist_deseas_rolling_mean_24h",
+      "mfcc_11_max_RSI_deseas_rolling_min_12h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

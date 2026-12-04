@@ -1,0 +1,38 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "mfcc_11_max_MACD_Hist_deseas_rolling_mean_24h",
+      "delta2_7_std_Zscore_deseas_rolling_std_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      1,
+      5
+    ],
+    "features": [
+      "mfcc_11_max_MACD_Hist_deseas_rolling_mean_24h",
+      "delta2_7_std_Zscore_deseas_rolling_std_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      1,
+      3
+    ],
+    "features": [
+      "mfcc_11_max_MACD_Hist_deseas_rolling_mean_24h",
+      "delta2_7_std_Zscore_deseas_rolling_std_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

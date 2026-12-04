@@ -1,0 +1,15 @@
+[
+  "pcen_12_kurtosis_RSI_deseas_rolling_max_12h",
+  "mfcc_6_max_MACD_Signal_deseas_rel_change_24h",
+  "delta_9_cv_deseas_rolling_mean_24h",
+  "pcen_4_kurtosis_RV_deseas_rolling_max_6h",
+  "spec_bandwidth_0_median_RSI_deseas_rolling_min_24h",
+  "pcen_12_kurtosis_RSI_deseas_rolling_max_24h",
+  "rms_0_std_RSI_deseas_rolling_max_12h",
+  "mfcc_4_monotonicity_RSI_deseas_rolling_max_24h",
+  "delta2_9_skewness_RSI_deseas_rolling_min_24h",
+  "rms_0_max_RSI_deseas_rolling_max_24h",
+  "pcen_4_kurtosis_RV_deseas_rolling_median_24h",
+  "pcen_30_skewness_RSI_deseas_rolling_mean_12h",
+  "logmel_16_p10_RSI_deseas_rolling_min_24h"
+]

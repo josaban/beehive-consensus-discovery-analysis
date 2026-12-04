@@ -1,0 +1,141 @@
+{
+  "fit": [
+    4,
+    5
+  ],
+  "strict_pool": 13894,
+  "shortlist": [
+    "pcen_26_autocorr_lag1_MACD_deseas_lag_24h",
+    "logmel_26_median_MACD_deseas_lag_24h",
+    "mfcc_4_p90_MACD_deseas_lag_24h",
+    "mfcc_11_max_MACD_deseas_lag_24h",
+    "delta2_2_autocorr_lag1_MACD_deseas_lag_24h",
+    "delta_2_range_MACD_deseas_lag_24h",
+    "delta_6_slope_MACD_deseas_lag_24h",
+    "spec_centroid_0_std_MACD_deseas_lag_24h",
+    "delta_4_min_MACD_Hist_deseas_rolling_max_24h",
+    "zcr_0_cv_MACD_deseas_lag_24h",
+    "pcen_2_p10_RSI_deseas_rolling_median_24h",
+    "spec_contrast_5_iqr_MACD_deseas_lag_24h",
+    "delta_1_autocorr_lag1_MACD_deseas_lag_24h",
+    "pcen_38_iqr_MACD_deseas_lag_24h",
+    "spec_contrast_3_median_MACD",
+    "logmel_25_autocorr_lag1_MACD_deseas_lag_24h",
+    "spec_rolloff_0_cv_MACD_deseas_rolling_max_24h",
+    "pcen_28_p90_MACD_deseas_lag_24h",
+    "delta2_11_p10_MACD_deseas_lag_24h",
+    "logmel_37_slope_MACD_deseas_rolling_max_24h",
+    "delta_4_min_deseas_rolling_std_24h",
+    "pcen_10_std_MACD_deseas_lag_24h",
+    "zcr_0_slope_MACD_deseas_lag_24h",
+    "pcen_32_autocorr_lag1_MACD_deseas_lag_24h",
+    "pcen_36_autocorr_lag1_MACD_deseas_lag_24h",
+    "logmel_28_autocorr_lag1_MACD_deseas_lag_24h",
+    "zcr_0_autocorr_lag1_MACD_deseas_lag_24h",
+    "spec_flatness_0_skewness_MACD_deseas_lag_24h",
+    "delta_12_entropy_MACD_deseas_lag_24h",
+    "logmel_10_p75_MACD_deseas_lag_24h",
+    "logmel_9_p75_MACD_deseas_lag_24h",
+    "pcen_27_p90_deseas_rolling_range_24h",
+    "delta_8_p75_MACD_deseas_lag_24h",
+    "logmel_36_median_MACD_deseas_lag_24h",
+    "pcen_39_iqr_MACD_deseas_lag_24h",
+    "logmel_8_p90_deseas_rolling_std_24h",
+    "mfcc_5_skewness_deseas_rolling_std_24h",
+    "spec_bandwidth_0_iqr_MACD_deseas_lag_24h",
+    "spec_contrast_3_median_MACD_deseas_rolling_min_6h",
+    "delta2_10_p75_MACD_deseas_lag_24h",
+    "logmel_39_median_MACD_deseas_lag_24h",
+    "pcen_0_kurtosis_MACD_deseas_lag_24h",
+    "delta_5_range_RSI_deseas_rolling_max_24h",
+    "logmel_23_monotonicity_MACD_deseas_lag_24h",
+    "logmel_0_p10_MACD_deseas_lag_24h",
+    "logmel_12_slope_MACD_Signal_deseas_lag_24h",
+    "delta2_11_mean_MACD_deseas_lag_24h",
+    "pcen_23_p10_MACD_deseas_lag_24h",
+    "delta_4_range_deseas_rolling_std_24h",
+    "logmel_12_slope_MACD_deseas_lag_24h"
+  ],
+  "features": [
+    "pcen_2_p10_RSI_deseas_rolling_median_24h",
+    "spec_contrast_3_median_MACD_deseas_rolling_min_6h",
+    "mfcc_5_skewness_deseas_rolling_std_24h",
+    "delta_5_range_RSI_deseas_rolling_max_24h",
+    "spec_rolloff_0_cv_MACD_deseas_rolling_max_24h",
+    "delta_4_min_MACD_Hist_deseas_rolling_max_24h",
+    "logmel_23_monotonicity_MACD_deseas_lag_24h",
+    "spec_contrast_3_median_MACD",
+    "logmel_25_autocorr_lag1_MACD_deseas_lag_24h",
+    "delta_4_range_deseas_rolling_std_24h",
+    "pcen_39_iqr_MACD_deseas_lag_24h",
+    "pcen_28_p90_MACD_deseas_lag_24h",
+    "logmel_37_slope_MACD_deseas_rolling_max_24h"
+  ],
+  "trace": [
+    {
+      "step": 1,
+      "score": 0.8860252808988764,
+      "feature": "pcen_2_p10_RSI_deseas_rolling_median_24h"
+    },
+    {
+      "step": 2,
+      "score": 0.947568809879825,
+      "feature": "spec_contrast_3_median_MACD_deseas_rolling_min_6h"
+    },
+    {
+      "step": 3,
+      "score": 0.9706616052060737,
+      "feature": "mfcc_5_skewness_deseas_rolling_std_24h"
+    },
+    {
+      "step": 4,
+      "score": 0.977765904981095,
+      "feature": "delta_5_range_RSI_deseas_rolling_max_24h"
+    },
+    {
+      "step": 5,
+      "score": 0.9851772699873966,
+      "feature": "spec_rolloff_0_cv_MACD_deseas_rolling_max_24h"
+    },
+    {
+      "step": 6,
+      "score": 0.9850196599656642,
+      "feature": "delta_4_min_MACD_Hist_deseas_rolling_max_24h"
+    },
+    {
+      "step": 7,
+      "score": 0.9813737304183164,
+      "feature": "logmel_23_monotonicity_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 8,
+      "score": 0.9813737304183164,
+      "feature": "spec_contrast_3_median_MACD"
+    },
+    {
+      "step": 9,
+      "score": 0.9775294899484964,
+      "feature": "logmel_25_autocorr_lag1_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 10,
+      "score": 0.9739232225856429,
+      "feature": "delta_4_range_deseas_rolling_std_24h"
+    },
+    {
+      "step": 11,
+      "score": 0.966113373003445,
+      "feature": "pcen_39_iqr_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 12,
+      "score": 0.9555318099621897,
+      "feature": "pcen_28_p90_MACD_deseas_lag_24h"
+    },
+    {
+      "step": 13,
+      "score": 0.9458266854476391,
+      "feature": "logmel_37_slope_MACD_deseas_rolling_max_24h"
+    }
+  ]
+}

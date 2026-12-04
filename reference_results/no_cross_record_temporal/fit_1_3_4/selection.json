@@ -1,0 +1,13 @@
+{
+  "features": [],
+  "fit_hives": [
+    1,
+    3,
+    4
+  ],
+  "strict_pool_size": 0,
+  "n_selected": 0,
+  "seconds": 2.2997977000195533,
+  "status": "empty_selection",
+  "pilot": false
+}

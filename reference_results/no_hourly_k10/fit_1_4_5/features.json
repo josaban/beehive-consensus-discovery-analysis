@@ -1,0 +1,12 @@
+[
+  "logmel_38_autocorr_lag1_MACD_lag_24h",
+  "logmel_16_p10_MACD_lag_24h",
+  "delta_1_autocorr_lag1_MACD_lag_24h",
+  "pcen_28_p90_MACD_lag_24h",
+  "logmel_0_p10_MACD_lag_24h",
+  "delta_8_p75_MACD_lag_24h",
+  "mfcc_1_p25_MACD_lag_24h",
+  "mfcc_11_max_MACD_lag_24h",
+  "pcen_25_autocorr_lag1_MACD_lag_24h",
+  "pcen_36_range_MACD_lag_24h"
+]

@@ -1,0 +1,65 @@
+[
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      4,
+      5
+    ],
+    "features": [
+      "pcen_26_p90_MACD_Hist_deseas",
+      "pcen_26_p90_MACD_Hist_deseas_rolling_mean_6h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_12h",
+      "pcen_2_max_MACD_deseas_lag_24h",
+      "delta2_8_kurtosis_MACD_Hist_deseas_rolling_mean_6h",
+      "pcen_1_entropy_MACD_Signal_deseas_rel_change_24h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_6h",
+      "delta2_8_kurtosis_MACD_Hist_deseas_rolling_mean_12h",
+      "delta_5_p75_MACD_Hist_deseas_rolling_median_12h",
+      "logmel_0_median_MACD_Hist_deseas_rel_change_24h",
+      "pcen_26_p90_MACD_Hist"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      3,
+      5
+    ],
+    "features": [
+      "pcen_26_p90_MACD_Hist_deseas",
+      "pcen_26_p90_MACD_Hist_deseas_rolling_mean_6h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_12h",
+      "pcen_2_max_MACD_deseas_lag_24h",
+      "delta2_8_kurtosis_MACD_Hist_deseas_rolling_mean_6h",
+      "pcen_1_entropy_MACD_Signal_deseas_rel_change_24h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_6h",
+      "delta2_8_kurtosis_MACD_Hist_deseas_rolling_mean_12h",
+      "delta_5_p75_MACD_Hist_deseas_rolling_median_12h",
+      "logmel_0_median_MACD_Hist_deseas_rel_change_24h",
+      "pcen_26_p90_MACD_Hist"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 5,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "pcen_26_p90_MACD_Hist_deseas",
+      "pcen_26_p90_MACD_Hist_deseas_rolling_mean_6h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_12h",
+      "pcen_2_max_MACD_deseas_lag_24h",
+      "delta2_8_kurtosis_MACD_Hist_deseas_rolling_mean_6h",
+      "pcen_1_entropy_MACD_Signal_deseas_rel_change_24h",
+      "zcr_0_p90_MACD_Signal_deseas_rel_change_6h",
+      "delta2_8_kurtosis_MACD_Hist_deseas_rolling_mean_12h",
+      "delta_5_p75_MACD_Hist_deseas_rolling_median_12h",
+      "logmel_0_median_MACD_Hist_deseas_rel_change_24h",
+      "pcen_26_p90_MACD_Hist"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]

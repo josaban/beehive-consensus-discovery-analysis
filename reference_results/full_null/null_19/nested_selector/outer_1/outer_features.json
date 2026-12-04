@@ -1,0 +1,15 @@
+[
+  "pcen_13_mean_MACD_Signal_deseas_lag_12h",
+  "pcen_13_mean_MACD_Signal_deseas_lag_6h",
+  "pcen_13_mean_MACD_Signal_deseas_rolling_median_6h",
+  "mfcc_10_p25_Zscore_deseas_rolling_median_24h",
+  "pcen_1_max_MACD_deseas_lag_12h",
+  "delta2_1_kurtosis_MACD_Hist_deseas_rolling_std_24h",
+  "rms_0_p25_MACD_Signal_deseas_rolling_median_6h",
+  "pcen_5_max_MACD_deseas_rolling_std_24h",
+  "delta2_1_autocorr_lag1_MACD_Hist_deseas_rolling_range_24h",
+  "logmel_3_autocorr_lag1_MACD_Hist_deseas_rolling_std_24h",
+  "rms_0_p10_MACD_Signal_deseas_lag_6h",
+  "rms_0_p10_MACD_Signal_deseas_lag_12h",
+  "delta_0_autocorr_lag1_MACD_deseas_rolling_range_24h"
+]

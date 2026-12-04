@@ -1,0 +1,41 @@
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local inputs
+*.wav
+*.raw
+*.parquet
+*.feather
+*.arrow
+sound_files/
+all_data_updated.csv
+
+# Generated outputs
+preprocessed_dataset/
+paper_safe_consensus_atlas/
+screen_cache*/
+outputs/
+figs/
+loho_fold_manifest_*.json
+
+# Logs and model dumps
+*.log
+*.pkl
+*.pickle
+*.joblib
+
+# Large intermediates (regenerable)
+*.pool.csv
+analysis/results_v1/
+analysis/results_v1_*/
+all_screen_summary.csv.gz
+block_*.csv.gz

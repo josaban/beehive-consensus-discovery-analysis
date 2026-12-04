@@ -1,0 +1,12 @@
+[
+  "logmel_7_min_deseas_rolling_range_24h",
+  "logmel_10_skewness_deseas_rolling_std_24h",
+  "spec_flatness_0_std_deseas_rolling_std_24h",
+  "logmel_3_kurtosis_deseas_rolling_range_24h",
+  "delta_2_slope_deseas_rolling_std_24h",
+  "logmel_7_min_deseas_rolling_std_24h",
+  "spec_rolloff_95_0_autocorr_lag1_deseas_rolling_std_24h",
+  "logmel_10_skewness_deseas_rolling_range_24h",
+  "logmel_23_kurtosis_deseas_rolling_range_24h",
+  "logmel_14_kurtosis_deseas_rolling_range_24h"
+]

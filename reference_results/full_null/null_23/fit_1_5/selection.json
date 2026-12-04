@@ -1,0 +1,26 @@
+{
+  "features": [
+    "mfcc_12_max_MACD_Signal_deseas_lag_24h",
+    "logmel_20_p75_MACD_Signal_deseas_lag_24h",
+    "rms_0_entropy_MACD_Signal_deseas_lag_24h",
+    "pcen_39_iqr_MACD_Signal_deseas_lag_24h",
+    "logmel_21_autocorr_lag1_MACD_Signal_deseas_lag_24h",
+    "delta_0_p75_MACD_Signal_deseas_lag_24h",
+    "logmel_21_entropy_MACD_Signal_deseas_lag_24h",
+    "logmel_22_range_MACD_Signal_deseas_lag_24h",
+    "logmel_25_p10_MACD_Signal_deseas_lag_24h",
+    "mfcc_11_autocorr_lag1_MACD_Signal_deseas_lag_24h",
+    "logmel_34_p10_MACD_Signal_deseas_lag_24h",
+    "logmel_14_iqr_MACD_Signal_deseas_lag_24h",
+    "delta2_5_kurtosis_MACD_Signal_deseas_lag_24h"
+  ],
+  "fit_hives": [
+    1,
+    5
+  ],
+  "strict_pool_size": 12289,
+  "n_selected": 13,
+  "seconds": 379.2698346998077,
+  "status": "ok",
+  "pilot": false
+}

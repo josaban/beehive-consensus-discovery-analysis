@@ -1,0 +1,12 @@
+[
+  "logmel_0_p10_MACD_deseas_lag_24h",
+  "logmel_38_p10_MACD_deseas_lag_24h",
+  "delta2_11_max_MACD_deseas_lag_24h",
+  "logmel_34_p10_MACD_Signal_deseas_lag_24h",
+  "logmel_16_p10_MACD_deseas_lag_24h",
+  "logmel_28_p10_MACD_deseas_lag_24h",
+  "pcen_28_p90_MACD_deseas_lag_12h",
+  "mfcc_11_max_MACD_deseas_lag_24h",
+  "logmel_8_slope_MACD_Signal_deseas_rolling_max_12h",
+  "delta_8_p75_MACD_deseas_lag_24h"
+]

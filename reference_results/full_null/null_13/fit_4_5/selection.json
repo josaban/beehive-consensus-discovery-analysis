@@ -1,0 +1,26 @@
+{
+  "features": [
+    "pcen_21_median_Zscore_deseas_rolling_max_24h",
+    "logmel_21_slope_MACD_Signal_deseas_rolling_max_24h",
+    "spec_centroid_0_range_Zscore_deseas_rolling_range_24h",
+    "pcen_8_slope_MACD_Signal_deseas_rolling_mean_24h",
+    "logmel_21_slope_MACD_deseas_rolling_max_24h",
+    "mfcc_1_kurtosis_MACD_Signal_deseas_rolling_mean_24h",
+    "pcen_11_monotonicity_Zscore_deseas_rolling_min_24h",
+    "pcen_7_median_MACD_Signal_deseas_rolling_max_24h",
+    "pcen_19_range_Zscore_deseas_rolling_min_24h",
+    "pcen_26_max_Zscore_deseas_rolling_range_24h",
+    "pcen_15_monotonicity_deseas_rolling_range_24h",
+    "pcen_17_autocorr_lag1_Zscore_deseas_rolling_range_24h",
+    "mfcc_6_p10_Zscore_deseas_rolling_range_24h"
+  ],
+  "fit_hives": [
+    4,
+    5
+  ],
+  "strict_pool_size": 9570,
+  "n_selected": 13,
+  "seconds": 371.7532937999349,
+  "status": "ok",
+  "pilot": false
+}

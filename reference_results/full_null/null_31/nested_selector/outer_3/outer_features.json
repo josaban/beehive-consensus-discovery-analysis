@@ -1,0 +1,15 @@
+[
+  "pcen_23_monotonicity_RSI_deseas_lag_24h",
+  "delta2_4_skewness_RSI_deseas_lag_24h",
+  "delta2_3_entropy_RSI_deseas_lag_24h",
+  "spec_contrast_5_max_RSI_deseas_lag_24h",
+  "logmel_23_monotonicity_MACD_deseas_lag_24h",
+  "logmel_23_monotonicity_MACD_Signal_deseas_lag_12h",
+  "delta_3_entropy_RSI_deseas_lag_24h",
+  "spec_contrast_6_max_RSI_deseas_lag_24h",
+  "pcen_31_monotonicity_MACD_Hist_deseas_rolling_mean_24h",
+  "logmel_39_p90_RSI_deseas_lag_24h",
+  "delta_3_autocorr_lag1_RSI_deseas_lag_24h",
+  "logmel_23_monotonicity_MACD_Signal_deseas_lag_6h",
+  "delta_3_range_RSI_deseas_rolling_mean_24h"
+]

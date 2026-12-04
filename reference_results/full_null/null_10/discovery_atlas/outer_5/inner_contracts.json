@@ -1,0 +1,44 @@
+[
+  {
+    "validation_hive": 1,
+    "fit_hives": [
+      3,
+      4
+    ],
+    "features": [
+      "pcen_35_kurtosis_MACD_Signal_deseas_rel_change_24h",
+      "pcen_3_kurtosis_MACD_Signal_deseas_rolling_max_24h",
+      "pcen_7_range_MACD_Signal_deseas_rolling_min_12h",
+      "logmel_7_skewness_MACD_Signal_deseas_rolling_std_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 3,
+    "fit_hives": [
+      1,
+      4
+    ],
+    "features": [
+      "pcen_35_kurtosis_MACD_Signal_deseas_rel_change_24h",
+      "pcen_3_kurtosis_MACD_Signal_deseas_rolling_max_24h",
+      "pcen_7_range_MACD_Signal_deseas_rolling_min_12h",
+      "logmel_7_skewness_MACD_Signal_deseas_rolling_std_24h"
+    ],
+    "feature_scope": "global_discovery"
+  },
+  {
+    "validation_hive": 4,
+    "fit_hives": [
+      1,
+      3
+    ],
+    "features": [
+      "pcen_35_kurtosis_MACD_Signal_deseas_rel_change_24h",
+      "pcen_3_kurtosis_MACD_Signal_deseas_rolling_max_24h",
+      "pcen_7_range_MACD_Signal_deseas_rolling_min_12h",
+      "logmel_7_skewness_MACD_Signal_deseas_rolling_std_24h"
+    ],
+    "feature_scope": "global_discovery"
+  }
+]
